@@ -391,3 +391,21 @@ describe('step timings', () => {
     expect(useDwell.getState().nodes[0].data.current).toBe(SEED_CATALOGUE.find((c) => c.id === 'st-triage')!.current)
   })
 })
+
+describe('saved catalogue migration', () => {
+  it('moves old defaults to the new ones, keeps typed figures, and adds the new built-in steps', () => {
+    const migrate = useDwell.persist.getOptions().migrate!
+    const seed = (id: string) => SEED_CATALOGUE.find((c) => c.id === id)!
+    const old = SEED_CATALOGUE.filter((c) => !['pd-rollback', 'pd-ticket', 'pd-api'].includes(c.id)).map((c) =>
+      c.id === 'st-chg' ? { ...c, current: 15, future: 2 } : c.id === 'do-ticket' ? { ...c, current: 8, future: 4 } : c,
+    )
+    const out = migrate({ catalogue: old }, 5) as { catalogue: typeof old }
+    const get = (id: string) => out.catalogue.find((c) => c.id === id)!
+    expect(get('st-chg').future).toBe(seed('st-chg').future) // was the 0.3.16 default
+    expect(get('do-ticket').future).toBe(4) // typed, kept
+    const ids = out.catalogue.map((c) => c.id)
+    expect(ids.indexOf('pd-rollback')).toBe(ids.indexOf('pd-runbook') + 1)
+    expect(ids).toContain('pd-api')
+    expect(out.catalogue).toHaveLength(SEED_CATALOGUE.length)
+  })
+})

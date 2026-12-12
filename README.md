@@ -82,8 +82,11 @@ rate with or without PagerDuty, and spotting the alert is counted in triage. Dec
 judgement is timed in the step before), waits are elapsed rather than effort, and pipeline machine time (builds,
 tests, deploys) is not something PagerDuty speeds up, so all of these stay at 0s. PagerDuty automation takes
 seconds (grouping and Event Orchestration about 1s, paging about 5s, an Incident Workflow about 10s, Paige SRE
-Agent about 20s). Manual work keeps minutes, and where PagerDuty only helps indirectly (the fix itself, change
-management) the saving is small or none. Change
+Agent about 20s). Steps PagerDuty does outright through its integrations drop to seconds: tickets and changes raised and kept in sync
+in ServiceNow or Jira, stakeholder and status updates, approvals requested by a workflow, vendor cases opened through
+their API, and rollbacks run by Runbook Automation. The PagerDuty section of the catalogue has steps for these
+(Ticket or change raised via API, Workflow API action, Automated rollback) to add in Future in place of the manual
+step. Judgement keeps its minutes: triage, the fix itself and coordinating a major incident still take people. Change
 any of them for a customer; a changed row is marked, and its reset button puts the default back. **Apply to this
 diagram** gives steps already on the canvas with the same kind and name the table's times (undo reverts it).
 

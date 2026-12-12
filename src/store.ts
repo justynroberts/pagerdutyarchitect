@@ -27,6 +27,7 @@ import { DIMS, canJoin, dimsOf, handlesFor, nearestNode } from './lib/layout'
 import { arrange, boundsAround, fitZones, inferAround } from './lib/arrange'
 import { SAMPLE_FLOWS, SAMPLE_TITLE, SEED_CATALOGUE, buildSample, nodeFromItem, seedItem } from './lib/seed'
 import { SEED_TIMES_V4 } from './lib/seedTimesV4'
+import { SEED_TIMES_V5 } from './lib/seedTimesV5'
 import { applyTheme, readTheme } from './lib/theme'
 import { cleanOverrides, type Overrides } from './lib/time'
 import { DEFAULT_COMMERCIAL, cleanCommercial, type Commercial } from './lib/commercial'
@@ -842,7 +843,7 @@ export const useDwell = create<DwellState>()(
     }),
     {
       name: 'dwell:v1',
-      version: 5,
+      version: 6,
       migrate: (persisted, from) => {
         const p = (persisted ?? {}) as Record<string, unknown>
         if (from < 2) {
@@ -873,7 +874,7 @@ export const useDwell = create<DwellState>()(
           })
           p.catalogue = [...seeded, ...old.filter((c) => !SEED_CATALOGUE.some((x) => x.id === c.id))]
         }
-        if (from < 5) {
+        if (from < 5 && Array.isArray(p.catalogue)) {
           // v5 gives the built-in steps realistic times (PagerDuty automation in seconds). A built-in still on its
           // old default goes back to the shipped item; a figure someone typed is kept, and is now shared with the MCP server.
           p.catalogue = ((p.catalogue as CatalogItem[]) ?? []).map((c) => {
@@ -881,6 +882,24 @@ export const useDwell = create<DwellState>()(
             const seed = seedItem(c.id)
             return seed && old && c.current === old[0] && c.future === old[1] ? seed : c
           })
+        }
+        if (from < 6 && Array.isArray(p.catalogue)) {
+          // v6: steps a PagerDuty integration does outright (tickets, approvals, notifications, rollback) take
+          // seconds. A built-in still on its 0.3.16 default goes back to the shipped item; a typed figure is kept.
+          p.catalogue = ((p.catalogue as CatalogItem[]) ?? []).map((c) => {
+            const old = SEED_TIMES_V5[c.id]
+            const seed = seedItem(c.id)
+            return seed && old && c.current === old[0] && c.future === old[1] ? seed : c
+          })
+          // Three built-in steps arrive in this version; put each after the step it follows in the catalogue.
+          const cat = p.catalogue as CatalogItem[]
+          for (const [id, after] of [['pd-rollback', 'pd-runbook'], ['pd-ticket', 'pd-rollback'], ['pd-api', 'pd-ticket']] as const) {
+            const seed = seedItem(id)
+            if (!seed || cat.some((c) => c.id === id)) continue
+            const at = cat.findIndex((c) => c.id === after)
+            cat.splice(at < 0 ? cat.length : at + 1, 0, seed)
+          }
+          p.catalogue = cat
         }
         if (from < 4) {
           p.zones = []

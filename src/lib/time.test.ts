@@ -122,6 +122,6 @@ describe('default timings', () => {
     expect(t('au-signal')).toBeCloseTo(1)
     expect(t('pd-orchestration')).toBeCloseTo(1)
     expect(t('au-paige')).toBeCloseTo(20)
-    for (const c of SEED_CATALOGUE.filter((c) => c.category === 'PagerDuty' && c.kind === 'automation' && c.id !== 'pd-runbook')) expect(c.future).toBeLessThan(1)
+    for (const c of SEED_CATALOGUE.filter((c) => c.category === 'PagerDuty' && c.kind === 'automation' && !['pd-runbook', 'pd-rollback'].includes(c.id))) expect(c.future).toBeLessThan(1)
   })
 })

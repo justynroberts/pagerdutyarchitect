@@ -83,7 +83,7 @@
   "tool": "MS Teams",
   "icon": "chat",
   "current": 3,
-  "future": 0.16666666666666666,
+  "future": 0.08333333333333333,
   "presence": "both",
   "category": "Incident"
  },
@@ -94,7 +94,7 @@
   "tool": "Change approval",
   "icon": "handshake",
   "current": 20,
-  "future": 5,
+  "future": 1,
   "presence": "both",
   "category": "Incident"
  },
@@ -105,7 +105,7 @@
   "tool": "ServiceNow CHG",
   "icon": "ticket",
   "current": 15,
-  "future": 2,
+  "future": 0.08333333333333333,
   "presence": "both",
   "category": "Incident"
  },
@@ -127,7 +127,7 @@
   "tool": "Status page",
   "icon": "broadcast",
   "current": 10,
-  "future": 2,
+  "future": 0.5,
   "presence": "both",
   "category": "Incident"
  },
@@ -138,7 +138,7 @@
   "tool": "SMS, email",
   "icon": "envelope",
   "current": 10,
-  "future": 1,
+  "future": 0.08333333333333333,
   "presence": "both",
   "category": "Incident"
  },
@@ -215,7 +215,7 @@
   "tool": "Vendor support",
   "icon": "handover",
   "current": 20,
-  "future": 12,
+  "future": 2,
   "presence": "both",
   "category": "Incident"
  },
@@ -270,7 +270,7 @@
   "tool": "ServiceNow",
   "icon": "ticket",
   "current": 8,
-  "future": 1,
+  "future": 0.03333333333333333,
   "presence": "both",
   "category": "Incident"
  },
@@ -292,7 +292,7 @@
   "tool": "Audit log",
   "icon": "file",
   "current": 30,
-  "future": 10,
+  "future": 2,
   "presence": "both",
   "category": "Incident"
  },
@@ -336,7 +336,7 @@
   "tool": "MIM team",
   "icon": "siren",
   "current": 90,
-  "future": 60,
+  "future": 45,
   "presence": "both",
   "category": "Incident"
  },
@@ -347,7 +347,7 @@
   "tool": "CAB",
   "icon": "checklist",
   "current": 60,
-  "future": 60,
+  "future": 20,
   "presence": "both",
   "category": "Incident"
  },
@@ -448,6 +448,45 @@
   "icon": "play",
   "current": 0,
   "future": 2,
+  "presence": "future-only",
+  "category": "PagerDuty",
+  "brand": "pagerduty",
+  "lever": "automation"
+ },
+ {
+  "id": "pd-rollback",
+  "kind": "automation",
+  "label": "Automated rollback",
+  "tool": "Runbook Automation",
+  "icon": "rollback",
+  "current": 0,
+  "future": 1,
+  "presence": "future-only",
+  "category": "PagerDuty",
+  "brand": "pagerduty",
+  "lever": "automation"
+ },
+ {
+  "id": "pd-ticket",
+  "kind": "automation",
+  "label": "Ticket or change raised via API",
+  "tool": "ServiceNow, Jira integration",
+  "icon": "ticket",
+  "current": 0,
+  "future": 0.03333333333333333,
+  "presence": "future-only",
+  "category": "PagerDuty",
+  "brand": "pagerduty",
+  "lever": "automation"
+ },
+ {
+  "id": "pd-api",
+  "kind": "automation",
+  "label": "Workflow API action",
+  "tool": "Webhooks and HTTP actions",
+  "icon": "lightning",
+  "current": 0,
+  "future": 0.03333333333333333,
   "presence": "future-only",
   "category": "PagerDuty",
   "brand": "pagerduty",
@@ -832,7 +871,7 @@
   "tool": "Change manager",
   "icon": "handshake",
   "current": 30,
-  "future": 10,
+  "future": 1,
   "presence": "both",
   "category": "CI/CD"
  },
@@ -843,7 +882,7 @@
   "tool": "Argo CD",
   "icon": "rollback",
   "current": 20,
-  "future": 3,
+  "future": 0.16666666666666666,
   "presence": "both",
   "category": "CI/CD",
   "brand": "argo"

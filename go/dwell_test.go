@@ -37,7 +37,7 @@ func TestSampleRoundTrips(t *testing.T) {
 	}
 	// Same figures the app shows for the sample.
 	s := d.summary()
-	if fmtMins(s.Current) != "1h 26m" || fmtMins(s.Future) != "32.2m" {
+	if fmtMins(s.Current) != "1h 26m" || fmtMins(s.Future) != "29.9m" {
 		t.Fatalf("totals differ from the app: %s now, %s after", fmtMins(s.Current), fmtMins(s.Future))
 	}
 }
