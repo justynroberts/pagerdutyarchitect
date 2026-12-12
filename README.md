@@ -77,8 +77,13 @@ File > Step timings lists every catalogue step with its time now and after autom
 and a field to change it. Times are hands-on effort per run and are typed the way you say them: `1s`, `20s`,
 `1m 30s`, `15` (minutes) or `1.5h`. The same fields are used in the inspector and the catalogue dialog.
 
-The defaults are realistic estimates. PagerDuty automation takes seconds (grouping and Event Orchestration about
-1s, paging about 5s, an Incident Workflow about 10s, Paige SRE Agent about 20s); manual work keeps minutes. Change
+Only what a person does, or what PagerDuty changes, has a time. Signals have none: monitoring detects at the same
+rate with or without PagerDuty, and spotting the alert is counted in triage. Decisions are branch points (the
+judgement is timed in the step before), waits are elapsed rather than effort, and pipeline machine time (builds,
+tests, deploys) is not something PagerDuty speeds up, so all of these stay at 0s. PagerDuty automation takes
+seconds (grouping and Event Orchestration about 1s, paging about 5s, an Incident Workflow about 10s, Paige SRE
+Agent about 20s). Manual work keeps minutes, and where PagerDuty only helps indirectly (the fix itself, change
+management) the saving is small or none. Change
 any of them for a customer; a changed row is marked, and its reset button puts the default back. **Apply to this
 diagram** gives steps already on the canvas with the same kind and name the table's times (undo reverts it).
 

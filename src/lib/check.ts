@@ -38,7 +38,8 @@ export function checkDiagram(d: Shape): Issue[] {
     if ((k === 'automation' || n.data.presence === 'future-only') && k !== 'output' && (!n.data.lever || n.data.lever === 'none')) {
       out.push({ severity: 'info', step: n.id, message: `${name} is added by automation but is not tagged AI or Automation.` })
     }
-    if (k !== 'output' && k !== 'decision' && n.data.current === 0 && n.data.future === 0) {
+    // Signals, decisions, waits and outputs take no one's time by design; only work steps are worth a note.
+    if (!['output', 'decision', 'input', 'wait'].includes(k) && n.data.current === 0 && n.data.future === 0) {
       out.push({ severity: 'info', step: n.id, message: `${name} has no time on it, so it adds nothing to the totals.` })
     }
     if (n.data.share <= 0 || n.data.share > 100) out.push({ severity: 'warn', step: n.id, message: `${name} has a share of runs of ${n.data.share}%. It should be between 1 and 100.` })

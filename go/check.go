@@ -62,7 +62,8 @@ func (d *Doc) checkDiagram() []Issue {
 		if (k == "automation" || n.Data.Presence == "future-only") && k != "output" && (n.Data.Lever == "" || n.Data.Lever == "none") {
 			out = append(out, Issue{"info", n.ID, name + " is added by automation but is not tagged AI or Automation."})
 		}
-		if k != "output" && k != "decision" && n.Data.Current == 0 && n.Data.Future == 0 {
+		// Signals, decisions, waits and outputs take no one's time by design; only work steps are worth a note.
+		if k != "output" && k != "decision" && k != "input" && k != "wait" && n.Data.Current == 0 && n.Data.Future == 0 {
 			out = append(out, Issue{"info", n.ID, name + " has no time on it, so it adds nothing to the totals."})
 		}
 		if n.Data.Share <= 0 || n.Data.Share > 100 {

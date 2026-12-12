@@ -45,7 +45,8 @@ export function TimingsDialog({ onClose }: { onClose: () => void }) {
           <Dialog.Title className="dialog__title">Step timings</Dialog.Title>
           <p id="timings-desc" className="timings__desc">
             Hands-on effort per run for each catalogue step, today and after automation. New steps start from these, and the MCP server
-            uses them when an AI builds a diagram. Type 1s, 20s, 1m 30s, 15 (minutes) or 1.5h.
+            uses them when an AI builds a diagram. Only what a person does, or what PagerDuty changes, needs a time: signals, decisions, waits
+            and pipeline machine time stay at 0s. Type 1s, 20s, 1m 30s, 15 (minutes) or 1.5h.
           </p>
           <input className="input timings__search" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Find a step or tool" aria-label="Find a step or tool" />
           <div className="timings__scroll">

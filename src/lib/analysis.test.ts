@@ -26,8 +26,8 @@ describe('checks', () => {
     const f = createFlow(d, 'Fix', { path: ['n-quick', 'n-fix', 'n-log'] })
     const t = flowTotals(d, f.id)
     expect(t.steps).toBe(3)
-    expect(t.current).toBe(2 + 20 + 10)
-    expect(t.future).toBe(1 + 12 + 1)
+    expect(t.current).toBe(0 + 20 + 10)
+    expect(t.future).toBe(0 + 15 + 1)
   })
 })
 
