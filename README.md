@@ -79,6 +79,7 @@ both in the inspector, deletes it from both.
 | `T` | Tidy layout |
 | `M` | Show or hide times on the diagram (also the timer button by the zoom controls, and Times in Present) |
 | `P` | Present: fullscreen with the chrome hidden, `Left`/`Right` step through flows, `Space` flips Current/Future, `Esc` leaves fullscreen and exits |
+| `[` | Collapse or open the catalogue (also the button at the top of the catalogue, and the sidebar button at the top left) |
 | `/` | Search the catalogue |
 | `Ctrl/Cmd Z`, `Shift Z` | Undo, redo |
 | `Ctrl/Cmd D` | Duplicate selection |

@@ -1,6 +1,6 @@
 import { useMemo, useState, type DragEvent } from 'react'
 import { useReactFlow } from '@xyflow/react'
-import { PencilSimple, Plus } from '@phosphor-icons/react'
+import { CaretDoubleLeft, PencilSimple, Plus } from '@phosphor-icons/react'
 import clsx from 'clsx'
 import { useDwell } from '../store'
 import { DIMS } from '../lib/layout'
@@ -11,7 +11,7 @@ import { DRAG_MIME, dragging as drag } from './Canvas'
 import { ItemDialog } from './ItemDialog'
 import { Tip } from './ui'
 
-export function Catalogue({ open }: { open: boolean }) {
+export function Catalogue({ open, onCollapse }: { open: boolean; onCollapse?: () => void }) {
   const catalogue = useDwell((s) => s.catalogue)
   const addFromItem = useDwell((s) => s.addFromItem)
   const rf = useReactFlow<DwellNode, DwellEdge>()
@@ -59,6 +59,11 @@ export function Catalogue({ open }: { open: boolean }) {
         <div className="rail__title">
           <h2 style={{ margin: 0, fontSize: 'inherit' }}>Catalogue</h2>
           <span className="rail__hint">Click to chain, drag to place</span>
+          {onCollapse && (
+            <button className="btn btn--icon rail__collapse" aria-label="Collapse catalogue" title="Collapse catalogue ( [ )" onClick={onCollapse}>
+              <CaretDoubleLeft size={16} weight="light" />
+            </button>
+          )}
         </div>
         <input
           id="catalogue-search"

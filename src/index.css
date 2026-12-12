@@ -184,7 +184,8 @@ button {
 }
 @media (max-width: 1099px) {
   .app {
-    grid-template-columns: 260px minmax(0, 1fr);
+    --rail-w: 260px;
+    grid-template-columns: var(--rail-w) minmax(0, 1fr);
     grid-template-areas:
       'top top'
       'stages stages'
@@ -645,10 +646,23 @@ kbd {
 }
 .rail__title {
   display: flex;
+  gap: 8px;
   align-items: baseline;
   justify-content: space-between;
   font-size: 14px;
   font-weight: 700;
+}
+.rail__title .rail__hint {
+  margin-left: auto;
+}
+.rail__collapse {
+  align-self: center;
+  margin: -6px -8px -6px 0;
+}
+@media (max-width: 759px) {
+  .rail__collapse {
+    display: none;
+  }
 }
 .rail__hint {
   font-size: 12px;

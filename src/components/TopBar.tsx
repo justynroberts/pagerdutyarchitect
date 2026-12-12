@@ -182,7 +182,7 @@ export function TopBar({ railOpen, inspectorOpen, onToggleRail, onToggleInspecto
   return (
     <header className="topbar">
       <div className="brand">
-        <button className="btn btn--icon" aria-label="Show catalogue" aria-pressed={railOpen} onClick={onToggleRail} hidden={view !== 'diagram'}>
+        <button className="btn btn--icon" aria-label="Show catalogue" title="Show or hide the catalogue ( [ )" aria-pressed={railOpen} onClick={onToggleRail} hidden={view !== 'diagram'}>
           <Sidebar size={18} weight="light" />
         </button>
         <span className="mark" aria-hidden="true">

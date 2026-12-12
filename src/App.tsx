@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { ReactFlowProvider } from '@xyflow/react'
 import * as Tooltip from '@radix-ui/react-tooltip'
 import { useDwell } from './store'
@@ -99,6 +99,21 @@ export default function App() {
   const refit = useDwell((s) => s.refit)
   const wide = (q: string) => typeof matchMedia === 'function' && matchMedia(q).matches
 
+  const toggleRail = () => {
+    if (wide('(min-width: 760px)')) {
+      const hidden = !railHidden
+      setRailHidden(hidden)
+      rememberRail(mode, !hidden)
+      setTimeout(refit, 60)
+    } else {
+      setRail((v) => !v)
+      setInspector(false)
+    }
+  }
+  // The key handler is bound once, so it reaches the current toggle through a ref.
+  const toggleRailRef = useRef(toggleRail)
+  toggleRailRef.current = toggleRail
+
   // Clicking something on the canvas is a request to edit it, so bring the inspector back.
   useEffect(() => startSync(), [])
 
@@ -162,6 +177,7 @@ export default function App() {
         else if (k === 't') s.tidy()
         else if (k === 'p') s.setPresenting(!s.presenting)
         else if (k === 'm') s.setShowTimes(!s.showTimes)
+        else if (e.key === '[' && s.view === 'diagram' && !s.presenting) toggleRailRef.current()
         else if (k === '/') {
           e.preventDefault()
           document.getElementById('catalogue-search')?.focus()
@@ -179,17 +195,7 @@ export default function App() {
           <TopBar
             railOpen={wide('(min-width: 760px)') ? !railHidden : rail}
             inspectorOpen={wide('(min-width: 1100px)') ? !inspHidden : inspector}
-            onToggleRail={() => {
-              if (wide('(min-width: 760px)')) {
-                const hidden = !railHidden
-                setRailHidden(hidden)
-                rememberRail(mode, !hidden)
-                setTimeout(refit, 60)
-              } else {
-                setRail((v) => !v)
-                setInspector(false)
-              }
-            }}
+            onToggleRail={toggleRail}
             onToggleInspector={() => {
               if (wide('(min-width: 1100px)')) {
                 const hidden = !inspHidden
@@ -202,7 +208,7 @@ export default function App() {
               }
             }}
           />
-          <Catalogue open={rail} />
+          <Catalogue open={rail} onCollapse={toggleRail} />
           <Stages />
           {view === 'setup' ? <Assumptions /> : view === 'commercial' ? <Commercial /> : <Canvas />}
           <Inspector open={inspector} />
