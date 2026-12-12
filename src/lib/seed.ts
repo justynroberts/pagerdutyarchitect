@@ -2,6 +2,9 @@ import type { CatalogItem, Flow, Zone, DwellEdge, DwellNode, EdgeData, NodeData,
 import { handlesFor } from './layout'
 import { arrange } from './arrange'
 
+/** Seconds, in the minutes every time is kept in. */
+const s = (seconds: number) => seconds / 60
+
 const item = (
   id: string,
   kind: CatalogItem['kind'],
@@ -15,7 +18,7 @@ const item = (
 ): CatalogItem => ({ id, kind, label, tool, icon, current, future, presence, category: 'Incident', ...extra })
 
 const mon = (id: string, label: string, tool: string, icon: CatalogItem['icon'], brand?: CatalogItem['brand']): CatalogItem =>
-  item(id, 'input', label, tool, icon, 2, 0.5, 'both', { brand, category: 'Monitoring' })
+  item(id, 'input', label, tool, icon, 3, s(5), 'both', { brand, category: 'Monitoring' })
 const ci = (
   id: string,
   kind: CatalogItem['kind'],
@@ -41,59 +44,62 @@ const pd = (
   presence: Presence = 'future-only',
 ): CatalogItem => item(id, kind, label, tool, icon, current, future, presence, { brand: 'pagerduty', category: 'PagerDuty', lever })
 
-/** Sample figures for incident handling. Every number is editable in the app. */
+/**
+ * Default figures for incident handling: effort per run, in minutes. Every number can be changed in
+ * File > Step timings, which the MCP server reads too. TIMING_BASIS says what each one assumes.
+ */
 export const SEED_CATALOGUE: CatalogItem[] = [
-  item('in-alert', 'input', 'Monitoring alert', 'Datadog, AppDynamics, Splunk', 'bell', 2, 0.5),
-  item('in-contact', 'input', 'Customer contact', 'Genesys, customer portal', 'headset', 4, 2),
-  item('in-network', 'input', 'Network event', 'Cisco, PRTG, ThousandEyes', 'network', 2, 0.5),
+  item('in-alert', 'input', 'Monitoring alert', 'Datadog, AppDynamics, Splunk', 'bell', 3, s(5)),
+  item('in-contact', 'input', 'Customer contact', 'Genesys, customer portal', 'headset', 8, 3),
+  item('in-network', 'input', 'Network event', 'Cisco, PRTG, ThousandEyes', 'network', 3, s(5)),
 
-  item('st-triage', 'step', 'Triage alert', 'On-call engineer', 'magnifier', 14, 4),
-  item('st-gather', 'step', 'Gather context across tools', 'Consoles, logs, dashboards', 'stack', 18, 2),
-  item('st-fix', 'step', 'Carry out fix', 'Runbook', 'wrench', 18, 11),
+  item('st-triage', 'step', 'Triage alert', 'On-call engineer', 'magnifier', 15, 5),
+  item('st-gather', 'step', 'Gather context across tools', 'Consoles, logs, dashboards', 'stack', 20, 2),
+  item('st-fix', 'step', 'Carry out fix', 'Runbook', 'wrench', 20, 12),
   item('st-log', 'step', 'Log resolution notes', 'ServiceNow', 'notepad', 10, 1),
-  item('st-post', 'step', 'Post to MS Teams', 'MS Teams', 'chat', 5, 0.5),
-  item('st-approval', 'step', 'On-call rota approval', 'Change approval', 'handshake', 22, 6),
+  item('st-post', 'step', 'Post to MS Teams', 'MS Teams', 'chat', 3, s(10)),
+  item('st-approval', 'step', 'On-call rota approval', 'Change approval', 'handshake', 20, 5),
   item('st-chg', 'step', 'Raise change ticket', 'ServiceNow CHG', 'ticket', 15, 2),
-  item('st-channel', 'step', 'Open collaboration channel', 'MS Teams', 'users', 8, 1),
-  item('st-status', 'step', 'Update status page', 'Status page', 'broadcast', 8, 1),
+  item('st-channel', 'step', 'Open collaboration channel', 'MS Teams', 'users', 5, s(10)),
+  item('st-status', 'step', 'Update status page', 'Status page', 'broadcast', 10, 2),
   item('st-notify', 'step', 'Notify stakeholders', 'SMS, email', 'envelope', 10, 1),
   item('st-repair', 'step', 'Triage and repair', 'Resolver group', 'gear', 45, 28),
 
-  item('de-quick', 'decision', 'Quick fix?', 'On-call engineer', 'question', 1, 0.5),
-  item('de-severity', 'decision', 'Impact and severity?', 'On-call engineer', 'gauge', 4, 0.5),
-  item('de-hours', 'decision', 'Out of hours?', 'Rota', 'clock', 1, 0.5),
-  item('de-change', 'decision', 'Change approval needed?', 'Change manager', 'split', 3, 0.5),
+  item('de-quick', 'decision', 'Quick fix?', 'On-call engineer', 'question', 2, 1),
+  item('de-severity', 'decision', 'Impact and severity?', 'On-call engineer', 'gauge', 5, 1),
+  item('de-hours', 'decision', 'Out of hours?', 'Rota', 'clock', 1, s(1)),
+  item('de-change', 'decision', 'Change approval needed?', 'Change manager', 'split', 3, s(5)),
 
   // Handoffs, waits, records, systems and whole processes of their own
-  item('ho-escalate', 'handoff', 'Escalate to next tier', 'Escalation policy', 'escalate', 12, 1),
+  item('ho-escalate', 'handoff', 'Escalate to next tier', 'Escalation policy', 'escalate', 12, s(5)),
   item('ho-vendor', 'handoff', 'Hand off to vendor', 'Vendor support', 'handover', 20, 8),
   item('ho-shift', 'handoff', 'Shift handover', 'Follow the sun', 'users', 15, 3),
   item('wa-vendor', 'wait', 'Wait for vendor response', 'Vendor support', 'hourglass', 60, 30),
   item('wa-window', 'wait', 'Wait for change window', 'Change calendar', 'calendar', 120, 30),
   item('wa-approval', 'wait', 'Wait for approver', 'Change manager', 'hourglass', 30, 5),
   item('do-ticket', 'document', 'Update incident ticket', 'ServiceNow', 'ticket', 8, 1),
-  item('do-postmortem', 'document', 'Write postmortem', 'Confluence', 'book', 120, 30),
+  item('do-postmortem', 'document', 'Write postmortem', 'Confluence', 'book', 180, 45),
   item('do-report', 'document', 'Compliance report', 'Audit log', 'file', 30, 5),
-  item('sy-cmdb', 'system', 'Look up CMDB', 'ServiceNow CMDB', 'database', 6, 1),
-  item('sy-catalogue', 'system', 'Check service catalogue', 'Service directory', 'cube', 5, 0.5),
-  item('sy-logs', 'system', 'Query log store', 'Log platform', 'database', 10, 2),
+  item('sy-cmdb', 'system', 'Look up CMDB', 'ServiceNow CMDB', 'database', 5, s(5)),
+  item('sy-catalogue', 'system', 'Check service catalogue', 'Service directory', 'cube', 3, s(5)),
+  item('sy-logs', 'system', 'Query log store', 'Log platform', 'database', 12, 1),
   item('sp-major', 'subprocess', 'Major incident process', 'MIM team', 'siren', 90, 40),
   item('sp-change', 'subprocess', 'Change management process', 'CAB', 'checklist', 60, 20),
   item('sp-problem', 'subprocess', 'Problem management', 'Problem manager', 'bug', 45, 20),
 
   // PagerDuty capabilities, by what each one does
-  pd('au-signal', 'automation', 'Signal Intelligence grouping', 'Signal Intelligence', 'faders', 0.5, 'ai'),
-  pd('pd-orchestration', 'automation', 'Event Orchestration', 'Route, enrich and suppress', 'flow', 0.5, 'automation'),
-  pd('pd-aiops', 'automation', 'AIOps noise reduction', 'Alert grouping and suppression', 'funnel', 0.5, 'ai'),
-  pd('pd-oncall', 'automation', 'Page the right on-call', 'Schedules and escalation policies', 'pager', 0.5, 'automation'),
-  pd('pd-workflow', 'automation', 'Incident Workflow', 'Channels, roles, tasks', 'flow', 0.5, 'automation'),
-  pd('au-paige', 'automation', 'Paige SRE Agent query', 'Paige, MCP and API', 'robot', 1.5, 'ai'),
+  pd('au-signal', 'automation', 'Signal Intelligence grouping', 'Signal Intelligence', 'faders', s(1), 'ai'),
+  pd('pd-orchestration', 'automation', 'Event Orchestration', 'Route, enrich and suppress', 'flow', s(1), 'automation'),
+  pd('pd-aiops', 'automation', 'AIOps noise reduction', 'Alert grouping and suppression', 'funnel', s(1), 'ai'),
+  pd('pd-oncall', 'automation', 'Page the right on-call', 'Schedules and escalation policies', 'pager', s(5), 'automation'),
+  pd('pd-workflow', 'automation', 'Incident Workflow', 'Channels, roles, tasks', 'flow', s(10), 'automation'),
+  pd('au-paige', 'automation', 'Paige SRE Agent query', 'Paige, MCP and API', 'robot', s(20), 'ai'),
   pd('pd-runbook', 'automation', 'Runbook Automation', 'Diagnostics and remediation', 'play', 2, 'automation'),
-  pd('pd-advance', 'automation', 'PagerDuty Advance summary', 'Generative AI', 'sparkle', 0.5, 'ai'),
-  pd('au-notify', 'automation', 'Automated stakeholder update', 'Status page, email', 'megaphone', 0.5, 'automation'),
-  pd('pd-status', 'automation', 'Status Page update', 'PagerDuty Status Pages', 'broadcast', 0.5, 'automation'),
-  pd('au-scribe', 'automation', 'Scribe writes the notes', 'Scribe', 'notepad', 0.5, 'ai'),
-  pd('pd-postmortem', 'document', 'Postmortem draft', 'PagerDuty Advance', 'clipboard', 10, 'ai'),
+  pd('pd-advance', 'automation', 'PagerDuty Advance summary', 'Generative AI', 'sparkle', s(10), 'ai'),
+  pd('au-notify', 'automation', 'Automated stakeholder update', 'Status page, email', 'megaphone', s(5), 'automation'),
+  pd('pd-status', 'automation', 'Status Page update', 'PagerDuty Status Pages', 'broadcast', s(5), 'automation'),
+  pd('au-scribe', 'automation', 'Scribe writes the notes', 'Scribe', 'notepad', s(30), 'ai'),
+  pd('pd-postmortem', 'document', 'Postmortem draft', 'PagerDuty Advance', 'clipboard', 1, 'ai'),
   pd('pd-insights', 'output', 'Insights and analytics', 'PagerDuty Analytics', 'chart', 0, undefined),
 
   // Monitoring tools: each one is a source of alerts
@@ -112,10 +118,10 @@ export const SEED_CATALOGUE: CatalogItem[] = [
   mon('mo-otel', 'OpenTelemetry signal', 'OpenTelemetry', 'pulse', 'opentelemetry'),
 
   // CI/CD pipelines
-  ci('ci-gha', 'input', 'GitHub Actions run fails', 'GitHub Actions', 'branch', 2, 0.5, 'githubactions'),
-  ci('ci-gl', 'input', 'GitLab pipeline fails', 'GitLab CI', 'branch', 2, 0.5, 'gitlab'),
-  ci('ci-jenkins', 'input', 'Jenkins build fails', 'Jenkins', 'hammer', 2, 0.5, 'jenkins'),
-  ci('ci-circle', 'input', 'CircleCI job fails', 'CircleCI', 'branch', 2, 0.5, 'circleci'),
+  ci('ci-gha', 'input', 'GitHub Actions run fails', 'GitHub Actions', 'branch', 3, s(5), 'githubactions'),
+  ci('ci-gl', 'input', 'GitLab pipeline fails', 'GitLab CI', 'branch', 3, s(5), 'gitlab'),
+  ci('ci-jenkins', 'input', 'Jenkins build fails', 'Jenkins', 'hammer', 3, s(5), 'jenkins'),
+  ci('ci-circle', 'input', 'CircleCI job fails', 'CircleCI', 'branch', 3, s(5), 'circleci'),
   ci('ci-commit', 'input', 'Commit merged', 'GitHub', 'merge', 1, 0.5, 'github'),
   ci('ci-build', 'step', 'Build image', 'Docker', 'package', 12, 6, 'docker'),
   ci('ci-test', 'step', 'Run test suite', 'CI runner', 'flask', 18, 9),
@@ -266,3 +272,69 @@ export function buildSample(): { nodes: DwellNode[]; edges: DwellEdge[] } {
 }
 
 export const SAMPLE_TITLE = 'Alert engagement, sample figures'
+
+/**
+ * What each default figure assumes, shown beside it in File > Step timings. Times are hands-on effort per run,
+ * not elapsed time: a wait or a timeout is only counted where the step is itself a wait.
+ */
+export const TIMING_BASIS: Record<string, string> = {
+  'in-alert': 'Now: someone spots the alert in an email or a channel. After: the event reaches PagerDuty in seconds.',
+  'in-contact': 'The service desk takes the call and logs a ticket. After: the ticket raises the incident itself.',
+  'in-network': 'As a monitoring alert: noticed by a person now, delivered to PagerDuty in seconds after.',
+  'st-triage': 'Working out what is broken and how badly. After: starting from grouped alerts and an agent summary.',
+  'st-gather': 'Logging in to consoles, dashboards and logs one by one. After: reading what Paige or Advance gathered.',
+  'st-fix': 'Hands-on repair from a runbook. After: diagnostics already run, so less trial and error.',
+  'st-log': 'Writing up what happened. After: checking notes Scribe or Advance drafted.',
+  'st-post': 'Typing an update into Teams. After: the Incident Workflow posts it.',
+  'st-approval': 'Finding and asking the right approver. After: approval requested and recorded by the workflow.',
+  'st-chg': 'Filling in a change ticket by hand. After: raised pre-filled from the incident.',
+  'st-channel': 'Creating a channel and inviting people. After: the Incident Workflow does it.',
+  'st-status': 'Drafting and agreeing the wording. After: approving a generated draft.',
+  'st-notify': 'Emails and texts to stakeholders. After: sent from the incident by subscription.',
+  'st-repair': 'Resolver group investigation and repair: varies most by service, so set your own.',
+  'de-quick': 'A judgement call by the engineer.',
+  'de-severity': 'Assessing impact by hand. After: priority set by Event Orchestration rules; a person confirms.',
+  'de-hours': 'Checking the rota. After: the schedule already knows.',
+  'de-change': 'Checking change policy. After: a rule decides.',
+  'ho-escalate': 'Finding who is next and phoning them. After: the escalation policy pages them (effort, not the escalation timeout).',
+  'ho-vendor': 'Raising and briefing a vendor case. After: pre-filled with incident context.',
+  'ho-shift': 'Briefing the next shift. After: they read the incident timeline and summary.',
+  'wa-vendor': 'Elapsed time waiting on a vendor reply.',
+  'wa-window': 'Elapsed time until an approved change window.',
+  'wa-approval': 'Elapsed time waiting for an approver.',
+  'do-ticket': 'Updating the ITSM ticket by hand. After: synced from PagerDuty.',
+  'do-postmortem': 'Rebuilding the timeline, writing and reviewing: often half a day. After: reviewing an AI draft.',
+  'do-report': 'Collating evidence for audit. After: exported from the incident record.',
+  'sy-cmdb': 'Looking up the service and owner. After: Event Orchestration enriches the alert from the CMDB.',
+  'sy-catalogue': 'Checking who owns what. After: the PagerDuty service directory routes it.',
+  'sy-logs': 'Writing and refining log queries. After: reading results an agent or runbook already pulled.',
+  'sp-major': 'Major incident process overhead: set from the customer.',
+  'sp-change': 'CAB and change process overhead: set from the customer.',
+  'sp-problem': 'Problem management overhead: set from the customer.',
+  'au-signal': 'Grouping and correlation as the alert arrives: about a second.',
+  'pd-orchestration': 'Routing, enrichment and suppression rules run as the event arrives: about a second.',
+  'pd-aiops': 'Noise reduction as the alert arrives: about a second. Add your grouping window if you use time-based grouping.',
+  'pd-oncall': 'Notification sent to the right person in seconds. Time to acknowledge sits on the triage step.',
+  'pd-workflow': 'Channel, conference bridge, roles and tasks set up in about ten seconds.',
+  'au-paige': 'Paige SRE Agent gathers context across tools in around 20 seconds.',
+  'pd-runbook': 'A diagnostics or remediation job: typically 30 seconds to a few minutes. Set to the job you run.',
+  'pd-advance': 'A generated incident summary in about ten seconds.',
+  'au-notify': 'Stakeholder update sent from the incident in seconds.',
+  'pd-status': 'Status page post from a template in seconds. Add a minute if a person approves it.',
+  'au-scribe': 'Scribe transcribes the call as it happens; the summary is ready about 30 seconds after.',
+  'pd-postmortem': 'Advance drafts the postmortem in about a minute. The review time sits on Write postmortem.',
+  'pd-insights': 'Reporting, no time per incident.',
+  'ou-resolved': 'End of the flow.',
+  'ou-informed': 'End of the flow.',
+}
+
+const CATEGORY_BASIS: Record<string, string> = {
+  Monitoring: 'Now: someone spots the alert in email or a channel. After: the event reaches PagerDuty in seconds.',
+  'CI/CD': 'Pipeline time plus the hands-on time around it. Set to the customer pipeline.',
+}
+
+/** What a step's default time assumes, or nothing for a step someone added. */
+export const basisOf = (item: CatalogItem): string | undefined => TIMING_BASIS[item.id] ?? CATEGORY_BASIS[item.category ?? '']
+
+/** The built-in step with this id, as shipped. */
+export const seedItem = (id: string): CatalogItem | undefined => SEED_CATALOGUE.find((c) => c.id === id)

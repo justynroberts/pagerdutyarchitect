@@ -14,6 +14,16 @@ export function fmt(mins: number): string {
   return m ? `${h}h ${m}m` : `${h}h`
 }
 
+/** A duration to type over, to the second: 0s, 1s, 20s, 1m 30s, 15m, 2h 5m. parseMinutes reads it back. */
+export function fmtExact(mins: number): string {
+  if (!Number.isFinite(mins) || mins <= 0) return '0s'
+  const secs = Math.round(mins * 60)
+  const h = Math.floor(secs / 3600)
+  const m = Math.floor((secs % 3600) / 60)
+  const sec = secs % 60
+  return [h && `${h}h`, m && `${m}m`, sec && `${sec}s`].filter(Boolean).join(' ') || '0s'
+}
+
 /** Signed, with a real minus sign. */
 export function fmtDelta(mins: number): string {
   if (Math.abs(mins) < 0.005) return '0m'

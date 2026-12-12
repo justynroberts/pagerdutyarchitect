@@ -95,9 +95,28 @@ export function saveCustom(items: CatalogItem[]) {
   renameSync(tmp, CATALOGUE_FILE)
 }
 
-/** Built-in steps plus the custom ones. A custom item with a built-in id replaces it. */
+export const TIMINGS_FILE = join(DIAGRAM_DIR, 'timings.json')
+export type Timings = Record<string, { current: number; future: number }>
+
+/** Times set for built-in steps in File > Step timings. Kept apart from catalogue.json so older copies of the app cannot overwrite them. */
+export function loadTimings(): Timings {
+  try {
+    const v = JSON.parse(readFileSync(TIMINGS_FILE, 'utf8'))
+    return v && typeof v === 'object' && !Array.isArray(v) ? (v as Timings) : {}
+  } catch {
+    return {}
+  }
+}
+
+/** Built-in steps with the user's times, plus the custom ones. A custom item with a built-in id replaces it. */
 export function fullCatalogue(): CatalogItem[] {
   const custom = loadCustom()
+  const times = loadTimings()
   const ids = new Set(custom.map((c) => c.id))
-  return [...SEED_CATALOGUE.filter((c) => !ids.has(c.id)), ...custom]
+  const ok = (n: unknown): n is number => typeof n === 'number' && Number.isFinite(n) && n >= 0
+  const timed = (c: CatalogItem): CatalogItem => {
+    const t = times[c.id]
+    return t && ok(t.current) && ok(t.future) ? { ...c, current: t.current, future: t.future } : c
+  }
+  return [...SEED_CATALOGUE.filter((c) => !ids.has(c.id)).map(timed), ...custom]
 }

@@ -25,7 +25,8 @@ import type {
 import { MARK_COLORS, nextColor } from './lib/palette'
 import { DIMS, canJoin, dimsOf, handlesFor, nearestNode } from './lib/layout'
 import { arrange, boundsAround, fitZones, inferAround } from './lib/arrange'
-import { SAMPLE_FLOWS, SAMPLE_TITLE, SEED_CATALOGUE, buildSample, nodeFromItem } from './lib/seed'
+import { SAMPLE_FLOWS, SAMPLE_TITLE, SEED_CATALOGUE, buildSample, nodeFromItem, seedItem } from './lib/seed'
+import { SEED_TIMES_V4 } from './lib/seedTimesV4'
 import { applyTheme, readTheme } from './lib/theme'
 import { cleanOverrides, type Overrides } from './lib/time'
 import { DEFAULT_COMMERCIAL, cleanCommercial, type Commercial } from './lib/commercial'
@@ -134,6 +135,14 @@ export type DwellState = {
   deleteItem: (id: string) => void
   /** Replace the custom (non built-in) catalogue items, keeping the built-in ones as they are. */
   setCustomItems: (items: CatalogItem[]) => void
+  /** Times for built-in steps from the shared timings file. A built-in it does not mention goes back to its default times. */
+  setTimings: (times: Record<string, { current: number; future: number }>) => void
+  /** Put a built-in step back as it shipped. */
+  resetItem: (id: string) => void
+  /** Put every built-in step back as it shipped; custom steps stay. */
+  resetBuiltIns: () => void
+  /** Give steps on this diagram that match a catalogue step (same kind and name) its current times. Returns how many changed. */
+  applyCatalogueTimes: () => number
 
   loadSample: () => void
   newBlank: () => void
@@ -711,6 +720,41 @@ export const useDwell = create<DwellState>()(
         const seeded = new Set(SEED_CATALOGUE.map((c) => c.id))
         set({ catalogue: [...get().catalogue.filter((c) => seeded.has(c.id)), ...items.filter((c) => !seeded.has(c.id))] })
       },
+      setTimings: (times) => {
+        const ok = (n: unknown): n is number => typeof n === 'number' && Number.isFinite(n) && n >= 0
+        let changed = false
+        const catalogue = get().catalogue.map((c) => {
+          const seed = seedItem(c.id)
+          if (!seed) return c
+          const t = times[c.id]
+          const [current, future] = t && ok(t.current) && ok(t.future) ? [t.current, t.future] : [seed.current, seed.future]
+          if (current === c.current && future === c.future) return c
+          changed = true
+          return { ...c, current, future }
+        })
+        if (changed) set({ catalogue })
+      },
+      resetItem: (id) => {
+        const seed = seedItem(id)
+        if (seed) set({ catalogue: get().catalogue.map((c) => (c.id === id ? seed : c)) })
+      },
+      resetBuiltIns: () => set({ catalogue: get().catalogue.map((c) => seedItem(c.id) ?? c) }),
+      applyCatalogueTimes: () => {
+        const key = (kind: string, label: string) => `${kind}|${label.trim().toLowerCase()}`
+        const times = new Map(get().catalogue.map((c) => [key(c.kind, c.label), c]))
+        let changed = 0
+        const nodes = get().nodes.map((n) => {
+          const c = times.get(key(n.data.kind, n.data.label))
+          if (!c || (c.current === n.data.current && c.future === n.data.future)) return n
+          changed++
+          return { ...n, data: { ...n.data, current: c.current, future: c.future } }
+        })
+        if (changed) {
+          get().checkpoint()
+          set({ nodes })
+        }
+        return changed
+      },
 
       loadSample: () => {
         get().checkpoint()
@@ -798,7 +842,7 @@ export const useDwell = create<DwellState>()(
     }),
     {
       name: 'dwell:v1',
-      version: 4,
+      version: 5,
       migrate: (persisted, from) => {
         const p = (persisted ?? {}) as Record<string, unknown>
         if (from < 2) {
@@ -828,6 +872,15 @@ export const useDwell = create<DwellState>()(
             return { ...mine, lever: mine.lever ?? c.lever } as CatalogItem
           })
           p.catalogue = [...seeded, ...old.filter((c) => !SEED_CATALOGUE.some((x) => x.id === c.id))]
+        }
+        if (from < 5) {
+          // v5 gives the built-in steps realistic times (PagerDuty automation in seconds). A built-in still on its
+          // old default goes back to the shipped item; a figure someone typed is kept, and is now shared with the MCP server.
+          p.catalogue = ((p.catalogue as CatalogItem[]) ?? []).map((c) => {
+            const old = SEED_TIMES_V4[c.id]
+            const seed = seedItem(c.id)
+            return seed && old && c.current === old[0] && c.future === old[1] ? seed : c
+          })
         }
         if (from < 4) {
           p.zones = []

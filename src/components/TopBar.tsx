@@ -1,6 +1,7 @@
-import { useEffect, useMemo, useRef } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu'
 import {
+  Timer,
   ArrowBendUpLeft,
   ArrowBendUpRight,
   ArrowCircleUp,
@@ -26,6 +27,7 @@ import { useToast } from '../toast'
 import { summarise, summaryMarkdown } from '../lib/time'
 import { canvasBlob, copyPng, downloadText, exportScale, renderSlide, savePng, slug, wavesDataUrl } from '../lib/export'
 import { renderSvg } from '../lib/slideSvg'
+import { TimingsDialog } from './TimingsDialog'
 import { parseDoc } from '../lib/doc'
 import { useSync } from '../lib/sync'
 import { installUpdate, useUpdate, watchUpdates, type UpdateInfo } from '../lib/update'
@@ -178,6 +180,7 @@ export function TopBar({ railOpen, inspectorOpen, onToggleRail, onToggleInspecto
     }
   }
   const setPresenting = useDwell((s) => s.setPresenting)
+  const [timings, setTimings] = useState(false)
 
   return (
     <header className="topbar">
@@ -234,6 +237,10 @@ export function TopBar({ railOpen, inspectorOpen, onToggleRail, onToggleInspecto
               <DropdownMenu.Item className="menu__item" onSelect={loadSample}>
                 <ListBullets size={16} weight="light" />
                 Open the alert engagement sample
+              </DropdownMenu.Item>
+              <DropdownMenu.Item className="menu__item" onSelect={() => setTimings(true)}>
+                <Timer size={16} weight="light" />
+                Step timings…
               </DropdownMenu.Item>
               <DropdownMenu.Separator className="menu__sep" />
               <DropdownMenu.Label className="menu__label">Diagrams folder (for AI and MCP)</DropdownMenu.Label>
@@ -401,6 +408,7 @@ export function TopBar({ railOpen, inspectorOpen, onToggleRail, onToggleInspecto
           <SidebarSimple size={18} weight="light" />
         </button>
       </div>
+      {timings && <TimingsDialog onClose={() => setTimings(false)} />}
       <input ref={fileRef} type="file" accept="application/json,.json" hidden onChange={(e) => onImport(e.target.files?.[0])} />
     </header>
   )

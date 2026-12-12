@@ -4,7 +4,7 @@ import type { CatalogItem, Category, Kind, Lever, Presence } from '../types'
 import { CATEGORIES, KIND_LABEL, KIND_ORDER } from '../types'
 import { BRANDS, BRAND_KEYS, type BrandKey } from '../lib/brands'
 import { useDwell } from '../store'
-import { Field, IconPicker, NumberInput, Segmented } from './ui'
+import { DurationInput, Field, IconPicker, Segmented } from './ui'
 
 const blank = (): CatalogItem => ({
   id: `c-${Math.random().toString(36).slice(2, 8)}`,
@@ -124,11 +124,11 @@ export function ItemDialog({ item, onClose }: { item: CatalogItem | 'new'; onClo
               </Field>
             </div>
             <div className="grid grid-cols-2 gap-3">
-              <Field label="Takes now (minutes)" htmlFor="ci-now">
-                <NumberInput id="ci-now" value={draft.current} onValue={(current) => patch({ current })} />
+              <Field label="Takes now" htmlFor="ci-now">
+                <DurationInput id="ci-now" value={draft.current} onValue={(current) => patch({ current })} />
               </Field>
-              <Field label="Takes after (minutes)" htmlFor="ci-after">
-                <NumberInput id="ci-after" value={draft.future} onValue={(future) => patch({ future })} />
+              <Field label="Takes after" htmlFor="ci-after">
+                <DurationInput id="ci-after" value={draft.future} onValue={(future) => patch({ future })} />
               </Field>
             </div>
             {draft.kind !== 'input' && draft.kind !== 'output' && (

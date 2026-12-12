@@ -37,7 +37,7 @@ func TestSampleRoundTrips(t *testing.T) {
 	}
 	// Same figures the app shows for the sample.
 	s := d.summary()
-	if fmtMins(s.Current) != "1h 27m" || fmtMins(s.Future) != "28.4m" {
+	if fmtMins(s.Current) != "1h 33m" || fmtMins(s.Future) != "28.6m" {
 		t.Fatalf("totals differ from the app: %s now, %s after", fmtMins(s.Current), fmtMins(s.Future))
 	}
 }
@@ -699,4 +699,42 @@ func TestMCPOverHTTP(t *testing.T) {
 		t.Errorf("GET: %d, want 405", res.StatusCode)
 	}
 	res.Body.Close()
+}
+
+func TestCatalogueTimesInSeconds(t *testing.T) {
+	tmpDir(t)
+	out := rpc(t, call(1, "list_catalogue", M{"query": "paige"}))
+	if s, bad := text(out[0]); bad || !strings.Contains(s, "0s -> 20s") {
+		t.Errorf("list_catalogue should show Paige at 20s: %q", s)
+	}
+	for _, c := range []struct {
+		mins float64
+		want string
+	}{{1.0 / 60, "1s"}, {1.5, "1m 30s"}, {125, "2h 5m"}, {0, "0s"}} {
+		if got := exactDuration(c.mins); got != c.want {
+			t.Errorf("exactDuration(%v) = %q, want %q", c.mins, got, c.want)
+		}
+	}
+}
+
+func TestTimingsFile(t *testing.T) {
+	tmpDir(t)
+	h, _ := newHandler("127.0.0.1:5817")
+	srv := httptest.NewServer(h)
+	defer srv.Close()
+	req, _ := http.NewRequest(http.MethodPut, srv.URL+"/api/timings", strings.NewReader(`{"au-paige":{"current":0,"future":0.5}}`))
+	req.Header.Set("Content-Type", "application/json")
+	res, err := http.DefaultClient.Do(req)
+	if err != nil || res.StatusCode != http.StatusNoContent {
+		t.Fatalf("PUT timings: %v %v", err, res.StatusCode)
+	}
+	out := rpc(t, call(1, "list_catalogue", M{"query": "paige"}))
+	if s, _ := text(out[0]); !strings.Contains(s, "0s -> 30s") {
+		t.Errorf("list_catalogue should use the user's time for Paige: %q", s)
+	}
+	// Custom catalogue writes, as an older app makes them, leave the timings alone.
+	_ = saveCustom([]CatalogItem{{ID: "c-x", Kind: "step", Label: "X", Icon: "gear", Presence: "both"}})
+	if loadTimings()["au-paige"].Future != 0.5 {
+		t.Error("timings lost after a catalogue write")
+	}
 }

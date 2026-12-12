@@ -102,3 +102,26 @@ describe('ledger overrides', () => {
     expect(cleanOverrides({ current: 10, future: -1, hoursPerMonth: 'x', valuePerYear: Infinity, junk: 3 })).toEqual({ current: 10 })
   })
 })
+
+describe('fmtExact', () => {
+  it('writes durations to the second and reads back the same', async () => {
+    const { fmtExact, parseMinutes } = await import('./time')
+    expect(fmtExact(1 / 60)).toBe('1s')
+    expect(fmtExact(20 / 60)).toBe('20s')
+    expect(fmtExact(1.5)).toBe('1m 30s')
+    expect(fmtExact(125)).toBe('2h 5m')
+    expect(fmtExact(0)).toBe('0s')
+    for (const m of [1 / 60, 20 / 60, 1.5, 15, 125, 180]) expect(parseMinutes(fmtExact(m))).toBeCloseTo(m, 6)
+  })
+})
+
+describe('default timings', () => {
+  it('gives PagerDuty automation seconds, not minutes', async () => {
+    const { SEED_CATALOGUE } = await import('./seed')
+    const t = (id: string) => SEED_CATALOGUE.find((c) => c.id === id)!.future * 60
+    expect(t('au-signal')).toBeCloseTo(1)
+    expect(t('pd-orchestration')).toBeCloseTo(1)
+    expect(t('au-paige')).toBeCloseTo(20)
+    for (const c of SEED_CATALOGUE.filter((c) => c.category === 'PagerDuty' && c.kind === 'automation' && c.id !== 'pd-runbook')) expect(c.future).toBeLessThan(1)
+  })
+})

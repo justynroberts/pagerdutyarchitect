@@ -271,7 +271,7 @@ func tools() []tool {
 					if c.Lever != "" {
 						lever = " | " + c.Lever
 					}
-					rows = append(rows, fmt.Sprintf("%s | %s | %s | %s | %vm -> %vm%s | %s", c.ID, c.Kind, c.Label, c.Tool, c.Current, c.Future, lever, c.Category))
+					rows = append(rows, fmt.Sprintf("%s | %s | %s | %s | %s -> %s%s | %s", c.ID, c.Kind, c.Label, c.Tool, exactDuration(c.Current), exactDuration(c.Future), lever, c.Category))
 				}
 				if len(rows) == 0 {
 					return "Nothing matches.", nil
@@ -731,7 +731,8 @@ const serverInstructions = "PagerDuty Architect builds process diagrams where ev
 	"Fast path: call build_diagram once with all steps, connections, flows and areas. It lays the diagram out for you. " +
 	"To change an existing one use get_diagram, then add_step, update_step, connect, set_lever and the rest. " +
 	"Tag where the benefit comes from with lever: \"ai\" or \"automation\". Future-state only steps use presence \"future-only\" and current 0. " +
-	"Times are minutes. 0.5 is 30 seconds. Use list_catalogue for ready-made steps with sensible figures, including monitoring and CI/CD tools. " +
+	"Times are minutes of hands-on effort per run, not elapsed time: 0.5 is 30 seconds, 20 seconds is 0.333. Take times from list_catalogue: it is the user's own timing table. Use catalogue_id wherever a step matches, and copy figures from similar catalogue steps. PagerDuty automation takes seconds, not minutes: grouping and Event Orchestration about 1 second, paging about 5 seconds, an Incident Workflow about 10 seconds, Paige SRE Agent about 20 seconds; use the catalogue figures, never longer guesses. For steps the catalogue has nothing like, estimate realistically and tell the user which times are estimates. " +
+	"list_catalogue also has ready-made monitoring and CI/CD steps. " +
 	"The user sees changes live in the PagerDuty Architect app. Call export_diagram for a slide (svg), json, or a markdown summary."
 
 type rpcReq struct {
@@ -855,4 +856,27 @@ func runMCP(in io.Reader, out io.Writer) error {
 		}
 	}
 	return sc.Err()
+}
+
+// exactDuration writes minutes to the second, as the app's timing table does: 0s, 1s, 20s, 1m 30s, 2h 5m.
+func exactDuration(mins float64) string {
+	if !(mins > 0) {
+		return "0s"
+	}
+	secs := int(math.Round(mins * 60))
+	h, m, sec := secs/3600, (secs%3600)/60, secs%60
+	var parts []string
+	if h > 0 {
+		parts = append(parts, fmt.Sprintf("%dh", h))
+	}
+	if m > 0 {
+		parts = append(parts, fmt.Sprintf("%dm", m))
+	}
+	if sec > 0 {
+		parts = append(parts, fmt.Sprintf("%ds", sec))
+	}
+	if len(parts) == 0 {
+		return "0s"
+	}
+	return strings.Join(parts, " ")
 }

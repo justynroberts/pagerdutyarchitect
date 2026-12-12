@@ -15,7 +15,7 @@ import {
   updateConnector, updateFlow, updateStep, findStep, type DwellDoc,
 } from '../src/lib/doc'
 import { ICON_NAMES, BRAND_NAMES } from '../src/lib/iconKeys'
-import { summaryMarkdown, summarise } from '../src/lib/time'
+import { fmtExact, summaryMarkdown, summarise } from '../src/lib/time'
 import { checkDiagram } from '../src/lib/check'
 import { toMermaid } from '../src/lib/mermaid'
 import { arrange } from '../src/lib/arrange'
@@ -72,7 +72,8 @@ export function createServer(): McpServer {
         'Fast path: call build_diagram once with all steps, connections, flows and areas. It lays the diagram out for you.',
         'To change an existing one use get_diagram, then add_step, update_step, connect, set_lever and the rest.',
         'Tag where the benefit comes from with lever: "ai" or "automation". Future-state only steps use presence "future-only" and current 0.',
-        'Times are minutes. 0.5 is 30 seconds. Use list_catalogue for ready-made steps with sensible figures, including monitoring and CI/CD tools.',
+        'Times are minutes of hands-on effort per run, not elapsed time: 0.5 is 30 seconds, 20 seconds is 0.333. Take times from list_catalogue: it is the user’s own timing table. Use catalogue_id wherever a step matches, and copy figures from similar catalogue steps. PagerDuty automation takes seconds, not minutes: grouping and Event Orchestration about 1 second, paging about 5 seconds, an Incident Workflow about 10 seconds, Paige SRE Agent about 20 seconds; use the catalogue figures, never longer guesses. For steps the catalogue has nothing like, estimate realistically and tell the user which times are estimates.',
+        'list_catalogue also has ready-made monitoring and CI/CD steps.',
         'The user sees changes live in the PagerDuty Architect app. Call export_diagram for a slide (png or svg), json, mermaid, or a markdown summary; check_diagram before exporting.',
       ].join(' '),
     },
@@ -107,7 +108,7 @@ export function createServer(): McpServer {
     async ({ query, category, kind: k }) => {
       const q = query?.toLowerCase()
       const rows = fullCatalogue().filter((c) => (!category || c.category === category) && (!k || c.kind === k) && (!q || `${c.label} ${c.tool} ${c.id}`.toLowerCase().includes(q)))
-      return text(rows.map((c) => `${c.id} | ${c.kind} | ${c.label} | ${c.tool} | ${c.current}m -> ${c.future}m${c.lever ? ` | ${c.lever}` : ''} | ${c.category}`).join('\n') || 'Nothing matches.')
+      return text(rows.map((c) => `${c.id} | ${c.kind} | ${c.label} | ${c.tool} | ${fmtExact(c.current)} -> ${fmtExact(c.future)}${c.lever ? ` | ${c.lever}` : ''} | ${c.category}`).join('\n') || 'Nothing matches.')
     },
   )
 

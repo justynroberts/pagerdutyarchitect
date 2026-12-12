@@ -71,6 +71,21 @@ and moving or tidying in Future gives Future its own layout. Times are already s
 Del removes from the tab you're on; in Current a shared step then exists only in Future. Shift Del, or Delete from
 both in the inspector, deletes it from both.
 
+## Step timings
+
+File > Step timings lists every catalogue step with its time now and after automation, what the figure assumes,
+and a field to change it. Times are hands-on effort per run and are typed the way you say them: `1s`, `20s`,
+`1m 30s`, `15` (minutes) or `1.5h`. The same fields are used in the inspector and the catalogue dialog.
+
+The defaults are realistic estimates. PagerDuty automation takes seconds (grouping and Event Orchestration about
+1s, paging about 5s, an Incident Workflow about 10s, Paige SRE Agent about 20s); manual work keeps minutes. Change
+any of them for a customer; a changed row is marked, and its reset button puts the default back. **Apply to this
+diagram** gives steps already on the canvas with the same kind and name the table's times (undo reverts it).
+
+The times you set for built-in steps are saved in `diagrams/timings.json`, which the MCP server reads, so an AI
+building a diagram uses your figures. Its instructions say to take times from the catalogue and not to guess
+PagerDuty timings.
+
 ## Keys
 
 | Key | Action |
@@ -220,8 +235,9 @@ The Go source is in `go/` and uses only the standard library. `go/data` is gener
 
 **Shared catalogue.** Custom steps you add in the app (New catalogue item) are written to
 `diagrams/catalogue.json`, and the MCP server reads the same file, so an AI can use your own tools by
-`catalogue_id` and anything it adds with `add_catalogue_item` shows up in the app. Built-in steps are not
-affected. Open the app once with the folder reachable and any custom steps already in your browser are merged in.
+`catalogue_id` and anything it adds with `add_catalogue_item` shows up in the app. Times set for built-in steps
+in File > Step timings are written to `diagrams/timings.json`, which the MCP server applies to the built-in steps.
+Open the app once with the folder reachable and any custom steps and timings already in your browser are merged in.
 
 ## Docker
 

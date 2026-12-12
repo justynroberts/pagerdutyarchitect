@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 import { useDwell } from '../store'
 import { blankDoc, parseDoc, tidy, type DwellDoc } from './doc'
-import { SEED_CATALOGUE } from './seed'
+import { SEED_CATALOGUE, seedItem } from './seed'
 import type { CatalogItem } from '../types'
 
 /**
@@ -79,9 +79,47 @@ async function push(name: string) {
   }
 }
 
-// ---- Catalogue: custom steps you add live in diagrams/catalogue.json so the MCP server can use them too ----
+// ---- Catalogue: custom steps you add live in diagrams/catalogue.json, and the times you set for built-in steps in
+// diagrams/timings.json, so the MCP server uses both. Timings have a file of their own so that a copy of the app
+// from before the timing table, which rewrites catalogue.json with custom steps only, cannot erase them.
 const seededIds = new Set(SEED_CATALOGUE.map((c) => c.id))
 const customOf = (cat: CatalogItem[]) => cat.filter((c) => !seededIds.has(c.id))
+type Timings = Record<string, { current: number; future: number }>
+/** Built-in steps whose times differ from how they shipped. */
+function timingsOf(cat: CatalogItem[]): Timings {
+  const out: Timings = {}
+  for (const c of cat) {
+    const seed = seedItem(c.id)
+    if (seed && (seed.current !== c.current || seed.future !== c.future)) out[c.id] = { current: c.current, future: c.future }
+  }
+  return out
+}
+let lastTimings = ''
+const TIMINGS_API = '/api/timings'
+
+async function pullTimings(first: boolean) {
+  const r = await fetch(TIMINGS_API)
+  if (!r.ok || !(r.headers.get('content-type') ?? '').includes('json')) return
+  const remote = (await r.json()) as Timings
+  if (!remote || typeof remote !== 'object' || Array.isArray(remote)) return
+  // First contact: times set in this browser and not in the file are added to it. After that the file is the truth.
+  const merged = first ? { ...timingsOf(useDwell.getState().catalogue), ...remote } : remote
+  lastTimings = JSON.stringify(remote)
+  useDwell.getState().setTimings(merged)
+  if (first && JSON.stringify(merged) !== lastTimings) await pushTimings()
+}
+
+async function pushTimings() {
+  const t = timingsOf(useDwell.getState().catalogue)
+  const text = JSON.stringify(t)
+  if (text === lastTimings) return
+  lastTimings = text
+  try {
+    await fetch(TIMINGS_API, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(t, null, 2) + '\n' })
+  } catch {
+    /* ignore */
+  }
+}
 let lastCatalogue = ''
 let catalogueTimer: ReturnType<typeof setTimeout> | undefined
 let catalogueReady = false
@@ -97,6 +135,8 @@ async function pullCatalogue(first = false) {
     const items = first ? [...customOf(st.catalogue).filter((l) => !remote.some((x) => x.id === l.id)), ...remote] : remote
     lastCatalogue = JSON.stringify(first ? remote : items)
     st.setCustomItems(items)
+    // Timings are read before anything is written, so this browser's never overwrite the file's unread.
+    await pullTimings(first)
     catalogueReady = true
     if (first && JSON.stringify(items) !== JSON.stringify(remote)) await pushCatalogue()
   } catch {
@@ -106,6 +146,7 @@ async function pullCatalogue(first = false) {
 
 async function pushCatalogue() {
   if (!catalogueReady) return
+  await pushTimings()
   const items = customOf(useDwell.getState().catalogue)
   const text = JSON.stringify(items)
   if (text === lastCatalogue) return

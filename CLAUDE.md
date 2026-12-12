@@ -28,9 +28,18 @@ Run `npm run build` after TypeScript changes. It also catches breakage in the MC
 
 **Current and Future are one graph.** There is a single node/edge list, not two diagrams. `presence` (`both` / `current-only` / `future-only`) on nodes and edges decides which state shows them. Nodes carry `current` and `future` minutes and an optional `futurePos` for a separate Future layout. Edges carry per-state routing `lanes`. A step removed in Future stays as a ghost. Fields commented "derived at render time, never stored" in `src/types.ts` (`dim`, `ghost`, `lit`, `lane`, `dir`) must not be persisted.
 
+**Default step times** live in `SEED_CATALOGUE` in `src/lib/seed.ts`, with a note per step in `TIMING_BASIS`. They are hands-on effort in minutes, and `s(n)` writes seconds. After changing any of them:
+- Regenerate `go/data`.
+- Update the hard-coded sample totals in `src/lib/analysis.test.ts` and `go/dwell_test.go`.
+- If a saved browser catalogue must pick the new values up, add a store migration like v5's (`src/lib/seedTimesV4.ts` keeps the previous defaults).
+
 **Time and value maths.** Time is in `src/lib/time.ts`: effort per run = minutes × share of runs, summed (not elapsed time); savings split by `lever` (`ai` / `automation`); `overrides` let typed figures replace calculated ones. The value assessment (stage 4) is in `commercial.ts`, `valueStory.ts` and `valueSlide.ts`. Layout is `layout.ts` (dagre, node dims, handles), `arrange.ts` (the Arrange/Tidy algorithm, per state) and `route.ts` (closest-side connector routing).
 
-**Live file sync.** Diagrams are files in `diagrams/` (override with `DWELL_DIR`), plus a shared `diagrams/catalogue.json` for custom catalogue items. The MCP server writes them through `mcp/store.ts`. `vite-diagrams.ts`, a Vite plugin active only in dev and preview, serves `/api/diagrams`, watches the folder and pushes changes over SSE. `src/lib/sync.ts` keeps the open diagram and the file in step in both directions, and stays off quietly when the API isn't there.
+**Live file sync.** Diagrams are files in `diagrams/` (override with `DWELL_DIR`). Two shared files sit beside them:
+- `diagrams/catalogue.json`: custom catalogue items.
+- `diagrams/timings.json`: the user's times for built-in steps, from File > Step timings.
+
+Timings have their own file on purpose. Clients older than 0.3.16 rewrite `catalogue.json` with custom items only and would erase anything else in it. Both MCP servers apply `timings.json` in `fullCatalogue()` (Node) and `allCatalogue()` (Go). The MCP server writes them through `mcp/store.ts`. `vite-diagrams.ts`, a Vite plugin active only in dev and preview, serves `/api/diagrams`, watches the folder and pushes changes over SSE. `src/lib/sync.ts` keeps the open diagram and the file in step in both directions, and stays off quietly when the API isn't there.
 
 **Slide rendering without a browser.** `src/lib/slideSvg.ts` draws the slide as an SVG string. The app uses it for SVG export. `mcp/render.ts` wraps it for Node, reading `src/assets/waves.png` from disk, and the MCP server rasterises it with `@resvg/resvg-js`. The in-app PNG export (`src/lib/export.ts`) uses `html-to-image` on the live canvas instead, so the two PNGs are close but not identical.
 

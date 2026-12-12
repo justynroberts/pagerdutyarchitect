@@ -18,7 +18,7 @@ import {
   type Kind,
   type Presence,
 } from '../types'
-import { Field, IconPicker, NumberInput, Segmented } from './ui'
+import { DurationInput, Field, IconPicker, Segmented } from './ui'
 
 const PRESENCE_OPTIONS: { value: Presence; node: string }[] = [
   { value: 'both', node: 'Both' },
@@ -148,11 +148,11 @@ function NodePanel({ node }: { node: DwellNode }) {
       <hr className="insp__rule" />
 
       <div className="timepair">
-        <Field label="Takes now (min)" htmlFor="n-now">
-          <NumberInput id="n-now" value={d.current} onStart={checkpoint} onValue={(current) => set({ current })} />
+        <Field label="Takes now" htmlFor="n-now">
+          <DurationInput id="n-now" value={d.current} onStart={checkpoint} onValue={(current) => set({ current })} />
         </Field>
-        <Field label="Takes after (min)" htmlFor="n-after">
-          <NumberInput id="n-after" value={d.future} onStart={checkpoint} onValue={(future) => set({ future })} />
+        <Field label="Takes after" htmlFor="n-after">
+          <DurationInput id="n-after" value={d.future} onStart={checkpoint} onValue={(future) => set({ future })} />
         </Field>
       </div>
 

@@ -55,21 +55,21 @@ func (h *hub) watch() {
 		cur := map[string]string{}
 		if entries, err := os.ReadDir(diagramDir); err == nil {
 			for _, e := range entries {
-				isCat := e.Name() == catalogueFile
+				isCat := e.Name() == catalogueFile || e.Name() == timingsFile
 				if e.IsDir() || (!isCat && !strings.HasSuffix(e.Name(), fileExt)) {
 					continue
 				}
 				if info, err := e.Info(); err == nil {
 					key := strings.TrimSuffix(e.Name(), fileExt)
 					if isCat {
-						key = "\x00catalogue"
+						key = "\x00catalogue:" + e.Name()
 					}
 					cur[key] = fmt.Sprintf("%d-%d", info.ModTime().UnixNano(), info.Size())
 				}
 			}
 		}
 		notify := func(name string) {
-			if name == "\x00catalogue" {
+			if strings.HasPrefix(name, "\x00catalogue") {
 				h.send(`{"catalogue":true}`)
 				return
 			}
@@ -139,6 +139,32 @@ func newHandler(listen string) (http.Handler, *hub) {
 
 	mux.HandleFunc("/mcp", mcpHandler(listen))
 	mux.HandleFunc("/api/update", handleUpdate)
+
+	mux.HandleFunc("/api/timings", func(w http.ResponseWriter, r *http.Request) {
+		switch r.Method {
+		case http.MethodGet:
+			t := loadTimings()
+			if t == nil {
+				t = map[string]Timing{}
+			}
+			w.Header().Set("Content-Type", "application/json")
+			_ = json.NewEncoder(w).Encode(t)
+		case http.MethodPut:
+			b, err := io.ReadAll(io.LimitReader(r.Body, 1<<20))
+			var t map[string]Timing
+			if err != nil || json.Unmarshal(b, &t) != nil {
+				http.Error(w, "Bad timings", 400)
+				return
+			}
+			if err := saveTimings(t); err != nil {
+				http.Error(w, "Could not save", 500)
+				return
+			}
+			w.WriteHeader(http.StatusNoContent)
+		default:
+			http.Error(w, "Method not allowed", 405)
+		}
+	})
 
 	mux.HandleFunc("/api/catalogue", func(w http.ResponseWriter, r *http.Request) {
 		switch r.Method {

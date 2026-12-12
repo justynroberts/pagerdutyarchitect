@@ -359,3 +359,35 @@ describe('connecting by hand', () => {
     expect(useDwell.getState().edges[0]).toMatchObject({ sourceHandle: 'b', targetHandle: 'l', data: { pinned: true } })
   })
 })
+
+describe('step timings', () => {
+  beforeEach(() => {
+    useDwell.getState().newBlank()
+    useDwell.getState().setCustomItems([])
+  })
+
+  it('takes times for built-in steps from the shared timings, and resets them', () => {
+    const shipped = SEED_CATALOGUE.find((c) => c.id === 'au-paige')!.future
+    useDwell.getState().setCustomItems([{ ...item('au-paige'), id: 'c-mine', label: 'Mine' }])
+    useDwell.getState().setTimings({ 'au-paige': { current: 0, future: 0.5 }, 'c-mine': { current: 9, future: 9 } })
+    expect(item('au-paige').future).toBe(0.5)
+    expect(item('c-mine').current).toBe(item('au-paige').current) // custom steps are not timings
+    useDwell.getState().setTimings({})
+    expect(item('au-paige').future).toBe(shipped)
+    useDwell.getState().setTimings({ 'au-paige': { current: 0, future: 0.5 } })
+    useDwell.getState().resetItem('au-paige')
+    expect(item('au-paige').future).toBe(shipped)
+    expect(item('c-mine')).toBeTruthy()
+  })
+
+  it('applies catalogue times to matching steps on the diagram, undoably', () => {
+    const s = useDwell.getState()
+    s.addFromItem(item('st-triage'), { position: { x: 0, y: 0 } })
+    useDwell.getState().saveItem({ ...item('st-triage'), current: 30, future: 3 })
+    expect(useDwell.getState().applyCatalogueTimes()).toBe(1)
+    expect(useDwell.getState().nodes[0].data.current).toBe(30)
+    expect(useDwell.getState().applyCatalogueTimes()).toBe(0)
+    useDwell.getState().undo()
+    expect(useDwell.getState().nodes[0].data.current).toBe(SEED_CATALOGUE.find((c) => c.id === 'st-triage')!.current)
+  })
+})

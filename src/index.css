@@ -595,6 +595,113 @@ kbd {
     transform: translate(-50%, -48%) scale(0.98);
   }
 }
+.dialog--wide {
+  width: min(920px, calc(100vw - 32px));
+}
+.timings {
+  display: flex;
+  flex-direction: column;
+  height: min(760px, calc(100dvh - 32px));
+  overflow: hidden;
+}
+.timings__desc {
+  margin: -6px 0 12px;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.45;
+}
+.timings__search {
+  margin-bottom: 10px;
+}
+.timings__scroll {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 3px;
+}
+.timings__table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.timings__table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--line-strong);
+  background: var(--panel);
+  color: var(--muted);
+  font-weight: 600;
+  text-align: left;
+}
+.timings__table td,
+.timings__table tbody th {
+  padding: 5px 10px;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: middle;
+}
+.timings__table tbody th[scope='row'] {
+  font-weight: 500;
+}
+.timings__group th {
+  padding-top: 14px !important;
+  font-weight: 600 !important;
+}
+.timings__table tbody th[scope='row'] {
+  width: 240px;
+}
+.timings__label {
+  display: block;
+}
+.timings__tool {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 400;
+}
+.timings__num {
+  width: 104px;
+}
+.timings__num .input {
+  width: 92px;
+}
+.timings__table tr[data-edited] .timings__num .input {
+  border-color: var(--accent);
+}
+.timings__basis {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.4;
+}
+.timings__reset {
+  width: 40px;
+}
+.timings__empty {
+  padding: 16px;
+  color: var(--muted);
+}
+.timings__foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 14px;
+  font-size: 13px;
+}
+.timings__spacer {
+  flex: 1;
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
 .dialog__title {
   margin: 0 0 14px;
   font-size: 16px;
@@ -2493,3 +2600,9 @@ kbd {
 .caption__lever--ai { background: #6d4bd6; }
 .caption__lever--automation { background: #0a8a3a; }
 .caption__note { margin-top: 6px !important; font-size: 15px; color: var(--muted); }
+@media (max-width: 640px) {
+  .timings__table th:nth-child(4),
+  .timings__table td.timings__basis {
+    display: none;
+  }
+}

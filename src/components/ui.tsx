@@ -5,6 +5,7 @@ import * as Popover from '@radix-ui/react-popover'
 import clsx from 'clsx'
 import { ICON_KEYS, NodeIcon, PdBadge, type IconKey } from '../lib/icons'
 import { BRANDS, BRAND_KEYS, type BrandKey } from '../lib/brands'
+import { fmtExact, parseMinutes } from '../lib/time'
 
 export function Tip({ label, children }: { label: string; children: ReactNode }) {
   return (
@@ -127,6 +128,60 @@ export function NumberInput({
         if (!Number.isFinite(next)) next = value
         next = Math.max(min, max === undefined ? next : Math.min(max, next))
         setDraft(tidy(next))
+        onValue(next)
+      }}
+    />
+  )
+}
+
+/**
+ * A duration, typed the way people say it: 20s, 1m 30s, 15, 1.5h, 1:30. Times are kept in minutes; this shows
+ * them to the second so a one-second step reads 1s rather than 0.02. Arrow keys step by 5 seconds under a
+ * minute and by a minute above it; Shift for ten times that.
+ */
+export function DurationInput({
+  value,
+  onValue,
+  onStart,
+  id,
+  className,
+  ariaLabel,
+}: {
+  value: number
+  onValue: (mins: number) => void
+  onStart?: () => void
+  id?: string
+  className?: string
+  ariaLabel?: string
+}) {
+  const [draft, setDraft] = useState<string | null>(null)
+  const shown = draft ?? fmtExact(value)
+  const parsed = draft === null ? value : parseMinutes(draft)
+  return (
+    <input
+      id={id}
+      aria-label={ariaLabel}
+      className={clsx('input input--mono', className)}
+      value={shown}
+      aria-invalid={parsed === null}
+      spellCheck={false}
+      onFocus={() => onStart?.()}
+      onBlur={() => setDraft(null)}
+      onChange={(e) => {
+        setDraft(e.target.value)
+        const n = parseMinutes(e.target.value)
+        if (n !== null) onValue(n)
+      }}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter') return void (e.target as HTMLInputElement).blur()
+        if (e.key === 'Escape') return setDraft(null)
+        if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return
+        e.preventDefault()
+        const up = e.key === 'ArrowUp'
+        const base = parsed ?? value
+        const unit = (up ? base >= 1 : base > 1) ? 1 : 5 / 60
+        const next = Math.max(0, Math.round((base + (up ? 1 : -1) * unit * (e.shiftKey ? 10 : 1)) * 3600) / 3600)
+        setDraft(fmtExact(next))
         onValue(next)
       }}
     />
