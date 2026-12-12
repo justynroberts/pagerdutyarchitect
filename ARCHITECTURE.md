@@ -1,6 +1,4 @@
-# CLAUDE.md
-
-This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+# Architecture
 
 PagerDuty Architect (internal name **dwell**: package name, binary name, `*.dwell.json` files) maps a process as a flowchart, gives every step a Current and a Future time, and turns the difference into a value case. The README is the user-facing spec. Keep it accurate when behaviour changes, because it is detailed and people rely on it.
 
