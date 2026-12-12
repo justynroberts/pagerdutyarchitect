@@ -13,7 +13,7 @@ npx vitest run src/lib/arrange.test.ts      # one file
 npx vitest run -t "name of test"            # one test by name
 npm run typecheck    # app tsconfig + mcp/tsconfig.json
 npm run build        # typecheck both, then vite build into dist/
-npm run mcp          # Node MCP server on stdio (tsx mcp/server.ts)
+npm run mcp          # Node MCP server on stdio (tsx mcp/server.ts); npm run dev also serves it at /mcp
 
 cd go && go test ./...           # Go port tests
 scripts/build-go.sh [all]        # web build + regenerate go/data + embed dist into go/web + go build into release/
@@ -24,7 +24,7 @@ Run `npm run build` after TypeScript changes. It also catches breakage in the MC
 
 ## Architecture
 
-**One document model, three consumers.** `src/lib/doc.ts` holds the diagram as plain data (`DwellDoc`) and every edit to it as pure functions: no React, no store, no browser. The React app (`src/store.ts`, a Zustand store), the tests and the MCP server (`mcp/server.ts`) all go through these functions, so a diagram built by an AI behaves exactly like one drawn by hand. Put new diagram behaviour in `src/lib/` and call it from both the store and the MCP tool. Anything `doc.ts` imports must stay Node-safe, because `mcp/tsconfig.json` compiles it for Node.
+**One document model, three consumers.** `src/lib/doc.ts` holds the diagram as plain data (`DwellDoc`) and every edit to it as pure functions: no React, no store, no browser. The React app (`src/store.ts`, a Zustand store), the tests and the MCP server (`mcp/tools.ts`) all go through these functions, so a diagram built by an AI behaves exactly like one drawn by hand. Put new diagram behaviour in `src/lib/` and call it from both the store and the MCP tool. Anything `doc.ts` imports must stay Node-safe, because `mcp/tsconfig.json` compiles it for Node.
 
 **Current and Future are one graph.** There is a single node/edge list, not two diagrams. `presence` (`both` / `current-only` / `future-only`) on nodes and edges decides which state shows them. Nodes carry `current` and `future` minutes and an optional `futurePos` for a separate Future layout. Edges carry per-state routing `lanes`. A step removed in Future stays as a ghost. Fields commented "derived at render time, never stored" in `src/types.ts` (`dim`, `ghost`, `lit`, `lane`, `dir`) must not be persisted.
 
@@ -36,7 +36,11 @@ Run `npm run build` after TypeScript changes. It also catches breakage in the MC
 
 **The Go port (`go/`) is a second implementation.** It is a single binary, standard library only, that embeds the built web app (`go/web`, copied from `dist/`), serves the diagrams folder with live sync and includes its own MCP server (`go mcp`). It is not generated from the TypeScript, apart from `go/data/`, which `scripts/export-go-data.ts` writes from the TS source (seed catalogue, sample diagram, icon/brand names, palette, logo, waves). After changing the seed catalogue, sample, icons, brands, palette or logo, regenerate `go/data` (`scripts/build-go.sh` does it). After changing MCP tools, `check.ts`, mermaid export or doc parsing, make the same change in the matching `go/*.go` file. The Go MCP has no PNG export, and its layout is a simpler layered one.
 
-**MCP tools** are defined in `mcp/server.ts` (zod schemas) and listed in the README's tools table. Keep that table in step. `.mcp.json` registers the Node server as `pagerduty-architect`.
+**MCP tools** are registered in `createServer()` in `mcp/tools.ts` (zod schemas) and listed in the README's tools table. Keep that table in step. There are two transports:
+- **stdio:** `mcp/server.ts` (Node), and `dwell mcp` (Go).
+- **HTTP at `/mcp`:** stateless Streamable HTTP with JSON replies, served while the app runs. Node serves it from `vite-diagrams.ts` with a fresh server per request. Go serves it from `go/mcphttp.go` through the same `handleRPC` as stdio.
+
+Both HTTP versions refuse foreign `Origin`s. The Node one also refuses non-loopback clients, because `vite --host` listens on the network. `.mcp.json` registers the stdio server as `pagerduty-architect`.
 
 ## Releasing a version
 

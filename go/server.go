@@ -137,6 +137,7 @@ func newHandler(listen string) (http.Handler, *hub) {
 		}
 	})
 
+	mux.HandleFunc("/mcp", mcpHandler(listen))
 	mux.HandleFunc("/api/update", handleUpdate)
 
 	mux.HandleFunc("/api/catalogue", func(w http.ResponseWriter, r *http.Request) {
@@ -275,7 +276,7 @@ func serve(host string, port int, open bool) error {
 	}
 	abs, _ := filepath.Abs(diagramDir)
 	url := fmt.Sprintf("http://localhost:%d", port)
-	fmt.Fprintf(os.Stderr, "PagerDuty Architect %s\n  app       %s\n  diagrams  %s\n  mcp       %s mcp\n", version, url, abs, os.Args[0])
+	fmt.Fprintf(os.Stderr, "PagerDuty Architect %s\n  app       %s\n  diagrams  %s\n  mcp       %s/mcp (or %s mcp on stdio)\n", version, url, abs, url, os.Args[0])
 	if open {
 		openBrowser(url)
 	}

@@ -653,3 +653,50 @@ func TestStraightChainsAndHiddenRemoved(t *testing.T) {
 		t.Error("removed step still drawn in Future")
 	}
 }
+
+func TestMCPOverHTTP(t *testing.T) {
+	tmpDir(t)
+	h, _ := newHandler("127.0.0.1:5817")
+	srv := httptest.NewServer(h)
+	defer srv.Close()
+	post := func(body string, hdr map[string]string) (int, string) {
+		req, _ := http.NewRequest(http.MethodPost, srv.URL+"/mcp", strings.NewReader(body))
+		req.Header.Set("Content-Type", "application/json")
+		req.Header.Set("Accept", "application/json, text/event-stream")
+		for k, v := range hdr {
+			req.Header.Set(k, v)
+		}
+		res, err := http.DefaultClient.Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer res.Body.Close()
+		b, _ := io.ReadAll(res.Body)
+		return res.StatusCode, string(b)
+	}
+	code, body := post(`{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"t","version":"1"}}}`, nil)
+	if code != 200 || !strings.Contains(body, `"serverInfo"`) {
+		t.Fatalf("initialize: %d %s", code, body)
+	}
+	if code, _ := post(`{"jsonrpc":"2.0","method":"notifications/initialized"}`, nil); code != http.StatusAccepted {
+		t.Errorf("notification: %d, want 202", code)
+	}
+	code, body = post(`{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"build_diagram","arguments":{"name":"web","steps":[{"id":"a","label":"Alert","kind":"input"},{"id":"b","label":"Fix","after":"a"}]}}}`, nil)
+	if code != 200 || !strings.Contains(body, "Built web") {
+		t.Errorf("tools/call: %d %s", code, body)
+	}
+	if _, err := os.Stat(diagramDir + "/web.dwell.json"); err != nil {
+		t.Error("diagram not written")
+	}
+	if code, _ := post(`{"jsonrpc":"2.0","id":3,"method":"ping"}`, map[string]string{"Origin": "https://evil.example"}); code != http.StatusForbidden {
+		t.Errorf("foreign origin: %d, want 403", code)
+	}
+	if code, _ := post(`{"jsonrpc":"2.0","id":3,"method":"ping"}`, map[string]string{"Origin": "http://localhost:5817"}); code != 200 {
+		t.Errorf("local origin: %d, want 200", code)
+	}
+	res, _ := http.Get(srv.URL + "/mcp")
+	if res.StatusCode != http.StatusMethodNotAllowed {
+		t.Errorf("GET: %d, want 405", res.StatusCode)
+	}
+	res.Body.Close()
+}

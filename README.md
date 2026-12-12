@@ -107,9 +107,23 @@ PagerDuty Architect ships an MCP server, so Claude (or any MCP client) can creat
 **Automation**, group steps into coloured flows, add areas and export slides. Diagrams are plain files in
 `diagrams/` (set `DWELL_DIR` to move them). The app follows the file live, in both directions.
 
-**Connect it**
+**Connect it over HTTP (recommended)**
 
-- Claude Code: the repo already has `.mcp.json`. Open the project and approve the `pagerduty-architect` server.
+While the app is running (the Mac app, the Go binary, Docker, `npm run dev` or `npm run preview`), its MCP
+server is at `http://localhost:5817/mcp`. Nothing is started per session, so clients that launch a fresh
+process for every message (Agent SDK apps, some desktop clients) keep the tools from one message to the next.
+
+```sh
+claude mcp add --scope user --transport http pagerduty-architect http://localhost:5817/mcp
+```
+
+Other clients take the URL as a remote or HTTP server: `{ "type": "http", "url": "http://localhost:5817/mcp" }`.
+The endpoint answers only this machine (requests from other machines, and from web pages on other sites, are
+refused), and only while the app runs: a closed app shows as an unreachable server, not a started one.
+
+**Or on stdio**
+
+- Claude Code: the repo already has `.mcp.json` (`npx tsx mcp/server.ts`, so run `npm install` first). Open the project and approve the `pagerduty-architect` server.
 - Claude Desktop: add this to `claude_desktop_config.json`, with your real path:
 
 ```json
@@ -118,7 +132,7 @@ PagerDuty Architect ships an MCP server, so Claude (or any MCP client) can creat
     "pagerduty-architect": {
       "command": "npx",
       "args": ["tsx", "mcp/server.ts"],
-      "cwd": "/Users/you/work/dwell/dwell"
+      "cwd": "/Users/you/work/pagerduty-architect"
     }
   }
 }
@@ -191,7 +205,7 @@ Flags: `--dir` (diagrams folder, or `$DWELL_DIR`; without it `./diagrams`, or `~
 network you trust), `--open=false` (skip opening the browser). On macOS, clear the download quarantine once:
 `chmod +x dwell-darwin-arm64 && xattr -d com.apple.quarantine dwell-darwin-arm64`.
 
-Connect an MCP client to the binary instead of the Node server:
+While it runs, MCP clients can connect to `http://localhost:5817/mcp`. Or start it on stdio instead of the Node server:
 
 ```json
 { "mcpServers": { "pagerduty-architect": { "command": "/full/path/to/dwell-darwin-arm64", "args": ["mcp", "--dir", "/full/path/to/diagrams"] } } }

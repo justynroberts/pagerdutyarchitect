@@ -2,6 +2,48 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, statSync,
 import { join, resolve } from 'node:path'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import type { Plugin } from 'vite'
+import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js'
+import { createServer as createMcpServer } from './mcp/tools'
+
+const LOOPBACK = new Set(['127.0.0.1', '::1', '::ffff:127.0.0.1', 'localhost'])
+
+/**
+ * MCP over HTTP at /mcp, the same tools as `npm run mcp` on stdio. Stateless: a fresh server per request,
+ * JSON replies, no sessions. Loopback only: the dev server also listens on the network, and these tools
+ * write and delete diagrams. A browser page from another site is refused by its Origin.
+ */
+async function mcp(req: IncomingMessage, res: ServerResponse) {
+  const origin = req.headers.origin
+  let originHost = ''
+  try {
+    originHost = origin ? new URL(origin).hostname.replace(/^\[|\]$/g, '') : ''
+  } catch {
+    originHost = '?'
+  }
+  if (!LOOPBACK.has(req.socket.remoteAddress ?? '') || (origin && !LOOPBACK.has(originHost))) {
+    res.statusCode = 403
+    return res.end('Forbidden')
+  }
+  if (req.method !== 'POST') {
+    res.writeHead(405, { Allow: 'POST' })
+    return res.end('Method not allowed')
+  }
+  const server = createMcpServer()
+  const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true })
+  res.on('close', () => {
+    void transport.close()
+    void server.close()
+  })
+  try {
+    await server.connect(transport)
+    await transport.handleRequest(req, res)
+  } catch (e) {
+    if (!res.headersSent) {
+      res.writeHead(500, { 'Content-Type': 'application/json' })
+      res.end(JSON.stringify({ jsonrpc: '2.0', id: null, error: { code: -32603, message: e instanceof Error ? e.message : 'Internal error' } }))
+    }
+  }
+}
 
 const EXT = '.dwell.json'
 const NAME = /^[a-z0-9][a-z0-9._-]*$/
@@ -123,6 +165,7 @@ export function diagramFiles(): Plugin {
   return {
     name: 'dwell-diagrams',
     configureServer(s) {
+      s.middlewares.use('/mcp', (req, res) => void mcp(req, res))
       s.middlewares.use('/api/diagrams', (req, res, next) => void handle(req, res, next))
       s.middlewares.use('/api/catalogue', (req, res, next) => {
         req.url = '/catalogue'
@@ -130,6 +173,7 @@ export function diagramFiles(): Plugin {
       })
     },
     configurePreviewServer(s) {
+      s.middlewares.use('/mcp', (req, res) => void mcp(req, res))
       s.middlewares.use('/api/diagrams', (req, res, next) => void handle(req, res, next))
       s.middlewares.use('/api/catalogue', (req, res, next) => {
         req.url = '/catalogue'

@@ -11,7 +11,8 @@ var version = "0.3.14"
 
 const usage = `PagerDuty Architect: process diagrams that show time saved, as a single binary.
 
-  dwell                     open the app in your browser (http://localhost:5817) and follow the diagrams folder
+  dwell                     open the app in your browser (http://localhost:5817) and follow the diagrams folder;
+                            MCP clients can connect to http://localhost:5817/mcp while it runs
   dwell mcp                 run the MCP server on stdio, for Claude and other MCP clients
   dwell version
 
