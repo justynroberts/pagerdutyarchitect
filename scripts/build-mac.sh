@@ -190,7 +190,11 @@ if [ $NOTARISE = 1 ]; then
   GK="$(spctl -a -vvv -t exec "$MNT/$NAME.app" 2>&1 || true)"
   grep -q "Notarized Developer ID" <<<"$GK" || { echo "app: $GK"; ok=0; }
   xcrun stapler validate "$MNT/$NAME.app" >/dev/null 2>&1 || { echo "the app has no valid notarisation ticket"; ok=0; }
-  hdiutil detach "$MNT" >/dev/null; rm -rf "$Q"
+  # Spotlight or Gatekeeper can still hold the volume for a moment: a plain detach then fails and, under set -e,
+  # stopped the build with no message after both checks had passed (0.3.17). Retry, then force.
+  for _ in 1 2 3 4 5; do hdiutil detach "$MNT" >/dev/null 2>&1 && MNT="" && break; sleep 2; done
+  [ -z "$MNT" ] || hdiutil detach -force "$MNT" >/dev/null 2>&1 || echo "! could not eject $MNT; eject it by hand"
+  rm -rf "$Q"
   [ $ok = 1 ] || { echo "the app on the disk image fails Gatekeeper"; exit 1; }
   echo "   Gatekeeper: Notarized Developer ID (disk image and app)"
 fi
