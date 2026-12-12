@@ -60,7 +60,7 @@ counted on cost savings only. Model detail (cost by incident type, every 10% aut
 bottom. Assumptions start from the incident cost calculator's illustrative figures and are saved with the
 diagram; the platform's saving is the share of effort per run the diagram's Future state removes. The inputs are
 on the Assumptions stage, so the Value page is results only, with the PagerDuty logo at the bottom left.
-On this tab, File > Export slide PNG saves the sheet as a 16:9 slide at 7680 x 4320 in the current theme, and Copy summary
+On this tab, File > Copy slide image or Export PNG (4K or 8K) saves the sheet as a 16:9 slide in the current theme, and Copy summary
 table copies it as Markdown.
 
 ## Current and Future are separate
@@ -87,7 +87,13 @@ both in the inspector, deletes it from both.
 
 ## Files
 
-- Autosaves to `localStorage`. File menu: export and import JSON, export a slide PNG (16:9 at 7680 x 4320, stepping down where a browser caps canvas size: title, diagram, key and logo on the stage background), copy a Markdown summary table, and choose which corner the PagerDuty logo sits in. The logo is pinned to the canvas corner, so it follows when you collapse the catalogue or inspector to give the diagram more room.
+- Autosaves to `localStorage`. File menu: export and import JSON, slide exports (title, diagram, key and logo on the stage background, 16:9):
+  - **Copy slide image**: a 4K PNG on the clipboard, to paste straight into a deck.
+  - **Export PNG, 4K**: 3840 x 2160, the largest Google Slides keeps without shrinking it.
+  - **Export PNG, 8K**: 7680 x 4320, for PowerPoint and Keynote (turn off picture compression in PowerPoint). Hidden where a browser caps canvas size.
+  - **Export SVG**: vector, sharp at any size in PowerPoint 365 and Keynote. Google Slides does not take SVG.
+
+  It also copies a Markdown summary table, and lets you choose which corner the PagerDuty logo sits in. The logo is pinned to the canvas corner, so it follows when you collapse the catalogue or inspector to give the diagram more room.
 - Three themes, designed separately and checked with axe: Dark (neutral graphite sheet, dark glass objects, lime accent), Green (the default: the template's slide 5 near-black to green gradient with waves, translucent white objects with soft shadows, electric lime accent) and Light (light gray sheet, white objects, PD green accent). Auto follows the OS.
 
 ## Stack

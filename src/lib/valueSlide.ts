@@ -1,4 +1,4 @@
-import { SLIDE, SLIDE_FONT, drawLogo, paintBackground, savePng, slideCanvas, slug } from './export'
+import { SLIDE, SLIDE_FONT, drawLogo, exportScale, paintBackground, slideCanvas } from './export'
 import { count, money, type Commercial, type CommercialResult } from './commercial'
 import { pct, valueStory } from './valueStory'
 
@@ -30,9 +30,9 @@ function investmentLine(c: Commercial, r: CommercialResult): string {
 }
 
 /** The Value Assessment as a 16:9 slide: the cost, the three pillars, the investment, the logo bottom left. */
-export async function exportValuePng(c: Commercial, r: CommercialResult, title: string): Promise<boolean> {
-  const slide = slideCanvas()
-  if (!slide) return false
+export async function renderValueSlide(c: Commercial, r: CommercialResult, scale = exportScale()): Promise<HTMLCanvasElement | null> {
+  const slide = slideCanvas(scale)
+  if (!slide) return null
   const { canvas, g } = slide
   const css = getComputedStyle(document.documentElement)
   const v = (name: string, fallback: string) => css.getPropertyValue(name).trim() || fallback
@@ -130,8 +130,7 @@ export async function exportValuePng(c: Commercial, r: CommercialResult, title: 
     .forEach((s, i) => text(s, 420, SLIDE.h - 86 + i * 24, muted))
 
   await drawLogo(g, ink)
-  savePng(canvas, `${slug(who || title)}-value-assessment.png`)
-  return true
+  return canvas
 }
 
 /** The Value Assessment as Markdown, for a doc or an email. */

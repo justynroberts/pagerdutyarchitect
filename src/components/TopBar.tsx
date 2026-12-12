@@ -10,7 +10,10 @@ import {
   FileText,
   Plugs,
   FolderOpen,
+  Copy,
   Image as ImageIcon,
+  ImageSquare,
+  BezierCurve,
   ListBullets,
   Graph,
   Presentation,
@@ -21,12 +24,14 @@ import {
 import { useDwell, type LogoCorner } from '../store'
 import { useToast } from '../toast'
 import { summarise, summaryMarkdown } from '../lib/time'
-import { downloadText, exportPng, slug } from '../lib/export'
+import { canvasBlob, copyPng, downloadText, exportScale, renderSlide, savePng, slug, wavesDataUrl } from '../lib/export'
+import { renderSvg } from '../lib/slideSvg'
+import { parseDoc } from '../lib/doc'
 import { useSync } from '../lib/sync'
 import { installUpdate, useUpdate, watchUpdates, type UpdateInfo } from '../lib/update'
 import { toMermaid } from '../lib/mermaid'
 import { computeCommercial } from '../lib/commercial'
-import { exportValuePng, valueMarkdown } from '../lib/valueSlide'
+import { renderValueSlide, valueMarkdown } from '../lib/valueSlide'
 import type { Direction, ThemePref } from '../types'
 import { Segmented, Tip } from './ui'
 
@@ -43,6 +48,7 @@ export function TopBar({ railOpen, inspectorOpen, onToggleRail, onToggleInspecto
   const checkpoint = useDwell((s) => s.checkpoint)
   const mode = useDwell((s) => s.mode)
   const view = useDwell((s) => s.view)
+  const isValue = view === 'commercial'
   const theme = useDwell((s) => s.theme)
   const setTheme = useDwell((s) => s.setTheme)
   const logoCorner = useDwell((s) => s.logoCorner)
@@ -96,19 +102,55 @@ export function TopBar({ railOpen, inspectorOpen, onToggleRail, onToggleInspecto
     if (fileRef.current) fileRef.current.value = ''
   }
 
-  const doPng = async () => {
+  // The slide for what is on screen, the diagram or the Value tab, at scale 2 (4K) or 4 (8K).
+  const slideFor = async (scale: number) => {
+    const s = useDwell.getState()
+    if (s.view === 'commercial') return renderValueSlide(s.commercial, computeCommercial(s.commercial, sum.pct), scale)
+    const used = s.flows.filter((f) => s.edges.some((e) => e.data?.flows?.includes(f.id)))
+    return renderSlide(nodes, mode, title, s.showTimes ? sum : undefined, used, s.hideRemoved, scale)
+  }
+  // File name for the slide, ending in `end`: "-4k.png", "-8k.png" or ".svg".
+  const slideName = (end: string) => {
+    const s = useDwell.getState()
+    return (s.view === 'commercial' ? `${slug(s.commercial.customer.trim() || title)}-value-assessment` : `${slug(title)}-${mode}`) + end
+  }
+
+  const doPng = async (scale: number) => {
     try {
-      const s = useDwell.getState()
-      if (s.view === 'commercial') {
-        await exportValuePng(s.commercial, computeCommercial(s.commercial, sum.pct), title)
-        return toast('Value Assessment slide saved')
-      }
-      const { flows, edges } = useDwell.getState()
-      const used = flows.filter((f) => edges.some((e) => e.data?.flows?.includes(f.id)))
-      const ok = await exportPng(nodes, mode, title, useDwell.getState().showTimes ? sum : undefined, used, useDwell.getState().hideRemoved)
-      toast(ok ? 'PNG saved' : 'Nothing to export yet')
+      const canvas = await slideFor(scale)
+      if (!canvas) return toast('Nothing to export yet')
+      await savePng(canvas, slideName(scale > 2 ? '-8k.png' : '-4k.png'))
+      toast(`PNG saved, ${canvas.width} x ${canvas.height}`)
     } catch {
       toast('The image could not be rendered. Try again after the diagram has settled.')
+    }
+  }
+
+  // 4K: big enough for any screen, and small enough that Google Slides and PowerPoint keep it as it is.
+  const copySlide = async () => {
+    try {
+      const png = slideFor(2).then((c) => {
+        if (!c) throw new Error('empty')
+        return canvasBlob(c)
+      })
+      await copyPng(png)
+      toast('Slide copied as a 4K image. Paste it into your deck.')
+    } catch (e) {
+      toast(e instanceof Error && e.message === 'empty' ? 'Nothing to export yet' : 'Copy was blocked by the browser. Use Export slide PNG instead.')
+    }
+  }
+
+  const doSvg = async () => {
+    try {
+      const { doc } = parseDoc(useDwell.getState().exportDoc())
+      if (!doc || !nodes.length) return toast('Nothing to export yet')
+      const t = document.documentElement.dataset.theme
+      const theme = t === 'light' ? 'light' : t === 'night' ? 'dark' : 'green'
+      const svg = renderSvg({ ...doc, mode }, { mode, theme, waves: theme === 'green' ? await wavesDataUrl() : undefined })
+      downloadText(svg, slideName('.svg'), 'image/svg+xml')
+      toast('SVG saved. It stays sharp at any size in PowerPoint and Keynote.')
+    } catch {
+      toast('The SVG could not be made')
     }
   }
 
@@ -240,10 +282,29 @@ export function TopBar({ railOpen, inspectorOpen, onToggleRail, onToggleInspecto
                 <FileArrowDown size={16} weight="light" />
                 Export JSON
               </DropdownMenu.Item>
-              <DropdownMenu.Item className="menu__item" onSelect={doPng}>
-                <ImageIcon size={16} weight="light" />
-                Export slide PNG (7680 x 4320)
+              <DropdownMenu.Separator className="menu__sep" />
+              <DropdownMenu.Label className="menu__label">Slide</DropdownMenu.Label>
+              <DropdownMenu.Item className="menu__item" onSelect={copySlide}>
+                <Copy size={16} weight="light" />
+                Copy slide image
               </DropdownMenu.Item>
+              <DropdownMenu.Item className="menu__item" onSelect={() => doPng(2)}>
+                <ImageIcon size={16} weight="light" />
+                Export PNG, 4K (Google Slides)
+              </DropdownMenu.Item>
+              {exportScale() > 2 && (
+                <DropdownMenu.Item className="menu__item" onSelect={() => doPng(4)}>
+                  <ImageSquare size={16} weight="light" />
+                  Export PNG, 8K
+                </DropdownMenu.Item>
+              )}
+              {!isValue && (
+                <DropdownMenu.Item className="menu__item" onSelect={doSvg}>
+                  <BezierCurve size={16} weight="light" />
+                  Export SVG, sharp at any size
+                </DropdownMenu.Item>
+              )}
+              <DropdownMenu.Separator className="menu__sep" />
               <DropdownMenu.Item className="menu__item" onSelect={copySummary}>
                 <ListBullets size={16} weight="light" />
                 Copy summary table

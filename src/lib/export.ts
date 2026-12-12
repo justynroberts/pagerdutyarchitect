@@ -28,39 +28,43 @@ export function downloadText(
 ) {
   const url = URL.createObjectURL(new Blob([text], { type }));
   download(url, name);
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  setTimeout(() => URL.revokeObjectURL(url), 60_000);
 }
 
 export const SLIDE = { w: 1920, h: 1080 };
 export const SLIDE_FONT = "'Helvetica Neue', Helvetica, 'Nimbus Sans', Arial, sans-serif";
 
 /**
- * How many pixels each slide pixel gets: 4 (7680 x 4320) so a wide diagram's text stays sharp when zoomed into
- * on a slide. Browsers cap canvas size (Safari at about 16.7 million pixels), so step down until one draws.
+ * How many pixels each slide pixel gets, up to `want`: 2 is 3840 x 2160 (4K), 4 is 7680 x 4320 (8K). Browsers cap
+ * canvas size (Safari at about 16.7 million pixels), so it steps down to the largest that draws.
  */
-let scaleFound = 0;
-export function exportScale(): number {
-  if (scaleFound) return scaleFound;
-  for (const s of [4, 3, 2]) {
-    try {
-      const c = document.createElement("canvas");
-      c.width = SLIDE.w * s;
-      c.height = SLIDE.h * s;
-      const g = c.getContext("2d");
-      if (!g) continue;
-      g.fillStyle = "#010203";
-      g.fillRect(c.width - 1, c.height - 1, 1, 1);
-      if (g.getImageData(c.width - 1, c.height - 1, 1, 1).data[2] === 3) return (scaleFound = s);
-    } catch {
-      // Too big for this browser; try smaller.
+let largest = 0;
+export function exportScale(want = 4): number {
+  if (!largest) {
+    largest = 1;
+    for (const s of [4, 3, 2]) {
+      try {
+        const c = document.createElement("canvas");
+        c.width = SLIDE.w * s;
+        c.height = SLIDE.h * s;
+        const g = c.getContext("2d");
+        if (!g) continue;
+        g.fillStyle = "#010203";
+        g.fillRect(c.width - 1, c.height - 1, 1, 1);
+        if (g.getImageData(c.width - 1, c.height - 1, 1, 1).data[2] === 3) {
+          largest = s;
+          break;
+        }
+      } catch {
+        // Too big for this browser; try smaller.
+      }
     }
   }
-  return (scaleFound = 1);
+  return Math.min(want, largest);
 }
 
-/** A 1920 x 1080 slide canvas drawn at the export scale, ready to paint a slide on in slide pixels. */
-export function slideCanvas(): { canvas: HTMLCanvasElement; g: CanvasRenderingContext2D } | null {
-  const scale = exportScale();
+/** A 1920 x 1080 slide canvas drawn at `scale`, ready to paint on in slide pixels. */
+export function slideCanvas(scale = exportScale()): { canvas: HTMLCanvasElement; g: CanvasRenderingContext2D } | null {
   const canvas = document.createElement("canvas");
   canvas.width = SLIDE.w * scale;
   canvas.height = SLIDE.h * scale;
@@ -69,6 +73,16 @@ export function slideCanvas(): { canvas: HTMLCanvasElement; g: CanvasRenderingCo
   g.scale(scale, scale);
   g.imageSmoothingQuality = "high";
   return { canvas, g };
+}
+
+/** The canvas as a PNG file, for saving or the clipboard. */
+export function canvasBlob(canvas: HTMLCanvasElement): Promise<Blob> {
+  return new Promise((resolve, reject) => canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("no image"))), "image/png"));
+}
+
+/** Put a PNG on the clipboard. The blob is passed as a promise so the browser keeps the click that asked for it. */
+export async function copyPng(blob: Promise<Blob>) {
+  await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
 }
 
 /** The stage background for the current theme: the template's gradient and waves, or the plain sheet. */
@@ -105,8 +119,21 @@ export async function drawLogo(g: CanvasRenderingContext2D, colour: string) {
   );
 }
 
-export function savePng(canvas: HTMLCanvasElement, name: string) {
-  download(canvas.toDataURL("image/png"), name);
+export async function savePng(canvas: HTMLCanvasElement, name: string) {
+  const url = URL.createObjectURL(await canvasBlob(canvas));
+  download(url, name);
+  setTimeout(() => URL.revokeObjectURL(url), 60_000);
+}
+
+/** The green theme's background as a data URL, so an SVG slide carries it inside. */
+export async function wavesDataUrl(): Promise<string> {
+  const blob = await (await fetch(wavesUrl)).blob();
+  return new Promise((resolve, reject) => {
+    const r = new FileReader();
+    r.onload = () => resolve(String(r.result));
+    r.onerror = () => reject(r.error);
+    r.readAsDataURL(blob);
+  });
 }
 
 function loadImage(src: string): Promise<HTMLImageElement> {
@@ -123,21 +150,23 @@ type Totals = { current: number; future: number; saved: number; pct: number };
 /**
  * Renders the visible state as a 16:9 slide: the stage background, a title, the diagram
  * fitted to the page and the PagerDuty logo, so it can be dropped straight into a deck.
+ * scale 2 is 4K, 4 is 8K. Returns null when there is nothing to draw.
  */
-export async function exportPng(
+export async function renderSlide(
   nodes: DwellNode[],
   mode: Mode,
   title: string,
   totals?: Totals,
   flows: { name: string; color: string }[] = [],
   hideRemoved = false,
-): Promise<boolean> {
+  scale = exportScale(),
+): Promise<HTMLCanvasElement | null> {
   nodes = nodes.map((n) => (mode === "future" && n.data.futurePos ? { ...n, position: n.data.futurePos } : n));
   const visible = nodes.filter(
     (n) => presenceState(n.data.presence, mode, hideRemoved) !== "hidden",
   );
   const el = document.querySelector<HTMLElement>(".react-flow__viewport");
-  if (!visible.length || !el) return false;
+  if (!visible.length || !el) return null;
 
   let x0 = Infinity;
   let y0 = Infinity;
@@ -175,7 +204,7 @@ export async function exportPng(
     diagram = await toPng(el, {
       width: area.w,
       height: area.h,
-      pixelRatio: exportScale(),
+      pixelRatio: scale,
       style: {
         width: `${area.w}px`,
         height: `${area.h}px`,
@@ -192,8 +221,8 @@ export async function exportPng(
   const muted = css.getPropertyValue("--muted").trim() || "#47605a";
   const font = SLIDE_FONT;
 
-  const slide = slideCanvas();
-  if (!slide) return false;
+  const slide = slideCanvas(scale);
+  if (!slide) return null;
   const { canvas, g } = slide;
   await paintBackground(g, css);
 
@@ -247,6 +276,5 @@ export async function exportPng(
     12,
   );
 
-  savePng(canvas, `${slug(title)}-${mode}.png`);
-  return true;
+  return canvas;
 }
