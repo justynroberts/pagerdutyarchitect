@@ -7,7 +7,7 @@ import (
 	"path/filepath"
 )
 
-var version = "0.3.15"
+var version = "0.3.16"
 
 const usage = `PagerDuty Architect: process diagrams that show time saved, as a single binary.
 
